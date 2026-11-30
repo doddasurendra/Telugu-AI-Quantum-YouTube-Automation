@@ -2,12 +2,14 @@
 
 Tests Stage 0 (Scout) -> Gate 1 (Topic Selection) -> Stage 1 (Deep Research)
 -> Stage 2 (Script Lock) -> Gate (Face+Voice Calibration) -> Stage 3 (Factory Render & QC)
--> Gate 3 (Final Approval) -> Stage 4 (Delivery Packaging & YouTube Private Upload)
+-> Gate 3 (Final Approval) -> Stage 4 (Delivery Packaging & YouTube Private Upload to @SurendraDodda-r9y)
+-> Google Drive Folder Archival
 """
 
 import pytest
 from backend.app.services.orchestrator import StudioOrchestrator
 from backend.app.core.state_machine import PipelineState
+from backend.app.core.config import settings
 
 
 @pytest.mark.asyncio
@@ -15,10 +17,11 @@ async def test_full_automation_e2e_pipeline():
     orch = StudioOrchestrator()
     assert orch.state_machine.current_state == PipelineState.PENDING_RESEARCH
 
-    # Step 1: Stage 0 Morning Scout
+    # Step 1: Stage 0 Morning Scout & Email Dispatch
     scout_res = await orch.run_stage_0_scout()
     assert orch.state_machine.current_state == PipelineState.TOPICS_READY
     assert len(scout_res["topics"]) == 3
+    assert scout_res["email_notification"]["recipient"] == "sdodda073@gmail.com"
 
     # Step 2: Human Gate 1 Topic Selection
     chosen_topic_id = scout_res["topics"][0]["id"]
@@ -55,3 +58,14 @@ async def test_full_automation_e2e_pipeline():
     assert "TIMESTAMPS" in pkg["description"]
     assert "FREE" in pkg["pinned_comment"]
     assert len(pkg["free_resource_url"]) > 0
+
+    # Step 7: YouTube Upload to @SurendraDodda-r9y and Google Drive Archiving
+    upload_res = await orch.delivery_service_upload(
+        project_code=pick_res["project_code"],
+        title="Quantum Algorithms in Telugu"
+    )
+    assert orch.state_machine.current_state == PipelineState.ARCHIVED
+    assert upload_res["channel"] == "@SurendraDodda-r9y"
+    assert upload_res["youtube"]["channel_handle"] == "@SurendraDodda-r9y"
+    assert upload_res["drive"]["root_folder"] == "YouTube_Telugu_Automation_SurendraDodda"
+    assert len(upload_res["drive"]["archived_files"]) >= 4

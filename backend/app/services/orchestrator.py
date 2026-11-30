@@ -5,11 +5,12 @@ Coordinates the 4 Connected Jobs:
   Job 2: FACE + VOICE
   Job 3: FACTORY
   Job 4: DELIVERY
-Coupled with the 17-state deterministic state machine and human approval gates.
+Coupled with the 17-state deterministic state machine, email notifications
+to sdodda073@gmail.com, and publishing to YouTube @SurendraDodda-r9y.
 """
 
 from typing import Dict, Any, Optional
-from datetime import datetime
+from datetime import datetime, timezone
 from backend.app.core.state_machine import PipelineStateMachine, PipelineState
 from backend.app.services.brain_service import BrainService
 from backend.app.services.research_service import ResearchService
@@ -17,8 +18,12 @@ from backend.app.services.script_service import ScriptService
 from backend.app.services.face_voice_service import FaceVoiceService
 from backend.app.services.factory_service import FactoryService
 from backend.app.services.delivery_service import DeliveryService
+from backend.app.services.email_service import email_service
+from backend.app.services.drive_service import drive_service
+from backend.app.adapters.youtube_adapter import YouTubeAdapter
 from backend.app.core.database import repo
 from backend.app.models.schemas import CalibrationStatus, QCStatus
+from backend.app.core.config import settings
 
 
 class StudioOrchestrator:
@@ -32,15 +37,22 @@ class StudioOrchestrator:
         self.face_voice = FaceVoiceService()
         self.factory = FactoryService()
         self.delivery = DeliveryService()
+        self.youtube = YouTubeAdapter()
         self.active_project: Dict[str, Any] = {}
 
     async def run_stage_0_scout(self) -> Dict[str, Any]:
-        """Job 1: BRAIN - Morning trend scouting and 3 candidate topics."""
+        """Job 1: BRAIN - Morning trend scouting, 3 candidate topics, and email dispatch."""
         topics = await self.brain.generate_daily_shortlist()
         self.state_machine.transition(PipelineState.TOPICS_READY, actor="BRAIN_SERVICE")
+        
+        # Dispatch 3 candidate topics to sdodda073@gmail.com
+        topics_data = [t.model_dump() for t in topics]
+        email_res = await email_service.send_daily_topics_email(topics_data)
+
         return {
             "state": self.state_machine.current_state.value,
-            "topics": [t.model_dump() for t in topics]
+            "topics": topics_data,
+            "email_notification": email_res
         }
 
     async def gate_1_select_topic(self, topic_id: str, actor: str = "creator") -> Dict[str, Any]:
@@ -59,7 +71,7 @@ class StudioOrchestrator:
         self.active_project = {
             "project_code": project_code,
             "topic": selected.model_dump(),
-            "created_at": datetime.utcnow().isoformat()
+            "created_at": datetime.now(timezone.utc).isoformat()
         }
 
         # Stage 1: Deep Research
@@ -148,6 +160,18 @@ class StudioOrchestrator:
             if render.qc_status == QCStatus.PASS:
                 self.state_machine.transition(PipelineState.QC_PASSED, actor="QC_SERVICE")
                 self.state_machine.transition(PipelineState.FINAL_REVIEW, actor="SYSTEM")
+
+                # Dispatch Final Approval Email to sdodda073@gmail.com
+                topic_info = self.active_project.get("topic", {})
+                await email_service.send_final_video_approval_email(
+                    project_code=self.active_project.get("project_code", "ASTRA-001"),
+                    title_telugu=topic_info.get("title_telugu", "క్వాంటమ్ గైడ్"),
+                    title_english=topic_info.get("title_english", "Quantum Guide"),
+                    duration_sec=render.duration_sec,
+                    file_hash=render.file_hash,
+                    qc_status=render.qc_status.value,
+                    preview_url=render.output_path
+                )
             else:
                 self.state_machine.transition(PipelineState.QC_BLOCKED, actor="QC_SERVICE")
 
@@ -188,6 +212,47 @@ class StudioOrchestrator:
                 "state": self.state_machine.current_state.value,
                 "ready_for_upload": False
             }
+
+    async def delivery_service_upload(self, project_code: str, title: str) -> Dict[str, Any]:
+        """Uploads video to YouTube @SurendraDodda-r9y and archives to Google Drive."""
+        self.state_machine.transition(PipelineState.UPLOADING, actor="SYSTEM")
+        
+        # 1. Upload to YouTube channel @SurendraDodda-r9y
+        yt_res = await self.youtube.upload_video(
+            video_path=f"/storage/renders/{project_code}.mp4",
+            title=title,
+            description="Telugu AI & Quantum Emerging Tech Guide",
+            tags=["Telugu Tech", "Quantum Computing", "AI Agents"],
+            visibility=settings.DEFAULT_UPLOAD_VISIBILITY
+        )
+
+        self.state_machine.transition(PipelineState.PUBLISHED, actor="SYSTEM")
+
+        # 2. Archive into Google Drive folder
+        script_info = self.active_project.get("script", {})
+        drive_res = await drive_service.archive_video_package(
+            project_code=project_code,
+            video_metadata={
+                "title": title,
+                "channel_handle": settings.YOUTUBE_CHANNEL_HANDLE,
+                "youtube_url": yt_res.get("url")
+            },
+            qc_report={"status": "PASS", "loudness": "-14.1 LUFS"},
+            subtitles={
+                "telugu": script_info.get("subtitles_telugu", ""),
+                "english": script_info.get("subtitles_english", "")
+            }
+        )
+
+        self.state_machine.transition(PipelineState.ARCHIVED, actor="SYSTEM")
+
+        return {
+            "youtube": yt_res,
+            "drive": drive_res,
+            "channel": settings.YOUTUBE_CHANNEL_HANDLE,
+            "url": yt_res.get("url"),
+            "visibility": yt_res.get("visibility")
+        }
 
 
 orchestrator = StudioOrchestrator()
