@@ -1,0 +1,1036 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Telugu AI & Quantum YouTube Automation Studio</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+Telugu:wght@400;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-dark: #0a0d14;
+      --bg-card: #121722;
+      --bg-card-hover: #182030;
+      --border-color: #1e2638;
+      --accent-cyan: #00f2fe;
+      --accent-blue: #4facfe;
+      --accent-purple: #7f00ff;
+      --accent-green: #00e676;
+      --accent-amber: #ffab00;
+      --accent-red: #ff1744;
+      --text-main: #f0f4f8;
+      --text-muted: #8a99ad;
+      --font-main: 'Plus Jakarta Sans', sans-serif;
+      --font-telugu: 'Noto Sans Telugu', sans-serif;
+      --font-mono: 'JetBrains Mono', monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background-color: var(--bg-dark);
+      color: var(--text-main);
+      font-family: var(--font-main);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow-x: hidden;
+    }
+
+    /* Top Nav */
+    header {
+      background: rgba(18, 23, 34, 0.85);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border-color);
+      padding: 14px 28px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .brand-icon {
+      width: 38px;
+      height: 38px;
+      background: linear-gradient(135deg, var(--accent-cyan), var(--accent-purple));
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 18px;
+      color: #000;
+      box-shadow: 0 0 16px rgba(0, 242, 254, 0.4);
+    }
+
+    .brand-title {
+      font-size: 17px;
+      font-weight: 700;
+      letter-spacing: -0.3px;
+    }
+
+    .brand-subtitle {
+      font-size: 11px;
+      color: var(--accent-cyan);
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .state-badge {
+      background: rgba(0, 242, 254, 0.12);
+      border: 1px solid rgba(0, 242, 254, 0.4);
+      color: var(--accent-cyan);
+      padding: 6px 14px;
+      border-radius: 20px;
+      font-size: 12px;
+      font-weight: 600;
+      font-family: var(--font-mono);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .state-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--accent-cyan);
+      box-shadow: 0 0 8px var(--accent-cyan);
+      animation: pulse 2s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.4; transform: scale(0.85); }
+    }
+
+    .btn {
+      background: linear-gradient(135deg, var(--accent-cyan), var(--accent-blue));
+      color: #000;
+      border: none;
+      padding: 8px 16px;
+      border-radius: 8px;
+      font-weight: 600;
+      font-size: 13px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .btn:hover {
+      opacity: 0.9;
+      transform: translateY(-1px);
+      box-shadow: 0 4px 12px rgba(0, 242, 254, 0.3);
+    }
+
+    .btn-secondary {
+      background: #1e2638;
+      color: var(--text-main);
+      border: 1px solid var(--border-color);
+    }
+
+    .btn-secondary:hover {
+      background: #28334a;
+      box-shadow: none;
+    }
+
+    .btn-danger {
+      background: #ff1744;
+      color: #fff;
+    }
+
+    /* Layout */
+    .app-container {
+      display: flex;
+      flex: 1;
+    }
+
+    /* Sidebar */
+    aside {
+      width: 240px;
+      background: var(--bg-card);
+      border-right: 1px solid var(--border-color);
+      padding: 20px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .nav-label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: var(--text-muted);
+      padding: 10px 12px 6px;
+      font-weight: 700;
+    }
+
+    .nav-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 14px;
+      border-radius: 8px;
+      color: var(--text-muted);
+      text-decoration: none;
+      font-size: 13.5px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .nav-item:hover {
+      background: var(--bg-card-hover);
+      color: var(--text-main);
+    }
+
+    .nav-item.active {
+      background: linear-gradient(90deg, rgba(0, 242, 254, 0.15), rgba(79, 172, 254, 0.05));
+      color: var(--accent-cyan);
+      border-left: 3px solid var(--accent-cyan);
+      font-weight: 600;
+    }
+
+    /* Main Workspace */
+    main {
+      flex: 1;
+      padding: 28px 36px;
+      overflow-y: auto;
+      max-width: 1400px;
+      margin: 0 auto;
+      width: 100%;
+    }
+
+    .view-panel {
+      display: none;
+      animation: fadeIn 0.25s ease;
+    }
+
+    .view-panel.active {
+      display: block;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .page-header {
+      margin-bottom: 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+    }
+
+    .page-title {
+      font-size: 26px;
+      font-weight: 800;
+      letter-spacing: -0.5px;
+    }
+
+    .page-subtitle {
+      color: var(--text-muted);
+      font-size: 14px;
+      margin-top: 4px;
+    }
+
+    /* Cards & Grids */
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 20px;
+      margin-bottom: 24px;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 20px;
+      margin-bottom: 24px;
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 14px;
+      padding: 22px;
+      transition: all 0.2s ease;
+    }
+
+    .card:hover {
+      border-color: rgba(0, 242, 254, 0.3);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+    }
+
+    .card-title {
+      font-size: 16px;
+      font-weight: 700;
+      margin-bottom: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .stat-val {
+      font-size: 32px;
+      font-weight: 800;
+      font-family: var(--font-mono);
+      color: var(--accent-cyan);
+      margin: 10px 0 4px;
+    }
+
+    .stat-sub {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    /* 4 Connected Jobs visual banner */
+    .jobs-banner {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 16px;
+      margin-bottom: 28px;
+    }
+
+    .job-card {
+      background: linear-gradient(180deg, #161d2d, #10141f);
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      padding: 16px;
+      position: relative;
+    }
+
+    .job-card.active {
+      border-color: var(--accent-cyan);
+      box-shadow: 0 0 18px rgba(0, 242, 254, 0.15);
+    }
+
+    .job-num {
+      font-size: 11px;
+      color: var(--accent-cyan);
+      font-family: var(--font-mono);
+      font-weight: 700;
+    }
+
+    .job-name {
+      font-size: 15px;
+      font-weight: 700;
+      margin: 4px 0 6px;
+    }
+
+    .job-desc {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      line-height: 1.4;
+    }
+
+    /* Telugu script styling */
+    .telugu-text {
+      font-family: var(--font-telugu);
+      line-height: 1.6;
+    }
+
+    /* Score badges */
+    .badge {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: 700;
+      font-family: var(--font-mono);
+    }
+
+    .badge-pass { background: rgba(0, 230, 118, 0.15); color: var(--accent-green); border: 1px solid var(--accent-green); }
+    .badge-warn { background: rgba(255, 171, 0, 0.15); color: var(--accent-amber); border: 1px solid var(--accent-amber); }
+    .badge-blocked { background: rgba(255, 23, 68, 0.15); color: var(--accent-red); border: 1px solid var(--accent-red); }
+
+    /* Scene table */
+    .data-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 14px;
+      font-size: 13px;
+    }
+
+    .data-table th, .data-table td {
+      padding: 12px 14px;
+      text-align: left;
+      border-bottom: 1px solid var(--border-color);
+    }
+
+    .data-table th {
+      background: #161d2d;
+      color: var(--text-muted);
+      font-weight: 600;
+      text-transform: uppercase;
+      font-size: 11px;
+      letter-spacing: 0.5px;
+    }
+
+    .code-box {
+      background: #0d1117;
+      border: 1px solid #30363d;
+      border-radius: 8px;
+      padding: 14px;
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      color: #79c0ff;
+      overflow-x: auto;
+      white-space: pre-wrap;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Top Navigation -->
+  <header>
+    <div class="brand">
+      <div class="brand-icon">⚛</div>
+      <div>
+        <div class="brand-title">Telugu AI & Quantum Studio</div>
+        <div class="brand-subtitle">Production Automation System v1.0</div>
+      </div>
+    </div>
+
+    <div class="header-actions">
+      <div class="state-badge">
+        <div class="state-dot"></div>
+        <span id="headerStateText">STAGE 0: TOPICS READY</span>
+      </div>
+      <button class="btn btn-secondary" onclick="triggerScout()">⚡ Scout Topics</button>
+      <button class="btn" onclick="switchTab('approvalView')">🛡️ Approvals (3)</button>
+    </div>
+  </header>
+
+  <div class="app-container">
+    <!-- Sidebar -->
+    <aside>
+      <div class="nav-label">Pipelines</div>
+      <div class="nav-item active" onclick="switchTab('overviewView', this)">📊 Overview</div>
+      <div class="nav-item" onclick="switchTab('topicsView', this)">📥 Topic Inbox (3)</div>
+      <div class="nav-item" onclick="switchTab('researchView', this)">🔬 Research Workspace</div>
+      <div class="nav-item" onclick="switchTab('scriptView', this)">✍️ Script Studio</div>
+      
+      <div class="nav-label">Production</div>
+      <div class="nav-item" onclick="switchTab('avatarView', this)">👤 Face & Voice (5 Looks)</div>
+      <div class="nav-item" onclick="switchTab('factoryView', this)">🎬 Video Factory (34 Parts)</div>
+      <div class="nav-item" onclick="switchTab('approvalView', this)">🛡️ Approval Center</div>
+      
+      <div class="nav-label">Distribution</div>
+      <div class="nav-item" onclick="switchTab('publishingView', this)">🚀 Publishing Center</div>
+      <div class="nav-item" onclick="switchTab('analyticsView', this)">📈 Channel Analytics</div>
+      <div class="nav-item" onclick="switchTab('settingsView', this)">⚙️ Settings & Budget</div>
+    </aside>
+
+    <!-- Main Views Container -->
+    <main>
+      
+      <!-- TAB 1: OVERVIEW -->
+      <div id="overviewView" class="view-panel active">
+        <div class="page-header">
+          <div>
+            <h1 class="page-title">Daily Automation Dashboard</h1>
+            <p class="page-subtitle">Asia/Kolkata Schedule: 07:00 AM IST | Project Code: <strong style="color:var(--accent-cyan)">ASTRA-2026-001</strong></p>
+          </div>
+          <div>
+            <button class="btn" onclick="switchTab('topicsView')">Review 3 Candidate Topics →</button>
+          </div>
+        </div>
+
+        <!-- 4 Connected Jobs Banner (Slide B1) -->
+        <div class="jobs-banner">
+          <div class="job-card active">
+            <div class="job-num">JOB 1</div>
+            <div class="job-name">🧠 BRAIN</div>
+            <div class="job-desc">Morning trend scout, 4 story types, fact research, natural Telugu script.</div>
+            <div style="margin-top:10px;"><span class="badge badge-pass">ACTIVE</span></div>
+          </div>
+          <div class="job-card">
+            <div class="job-num">JOB 2</div>
+            <div class="job-name">👤 FACE + VOICE</div>
+            <div class="job-desc">Authorized presenter, Look 1-5 presets, Telugu cloned voice, calibration check.</div>
+            <div style="margin-top:10px;"><span class="badge badge-warn">CALIBRATED</span></div>
+          </div>
+          <div class="job-card">
+            <div class="job-num">JOB 3</div>
+            <div class="job-name">🏭 FACTORY</div>
+            <div class="job-desc">Video-as-code plan file, 34 visual components, spring motion, EBU R128 QC.</div>
+            <div style="margin-top:10px;"><span class="badge badge-pass">READY</span></div>
+          </div>
+          <div class="job-card">
+            <div class="job-num">JOB 4</div>
+            <div class="job-name">📦 DELIVERY</div>
+            <div class="job-desc">Short code package, YouTube v3 upload, Notion guide, "Comment FREE" leads.</div>
+            <div style="margin-top:10px;"><span class="badge badge-pass">READY</span></div>
+          </div>
+        </div>
+
+        <div class="grid-3">
+          <div class="card">
+            <div class="card-title">Next Scheduled Scout</div>
+            <div class="stat-val">07:00 AM</div>
+            <div class="stat-sub">Asia/Kolkata Timezone (Tomorrow)</div>
+          </div>
+          <div class="card">
+            <div class="card-title">Selected Production Topic</div>
+            <div style="font-weight:700; color:var(--text-main); margin-top:8px;" class="telugu-text">క్వాంటమ్ అల్గారిథమ్స్ ఫ్రీగా నేర్చుకోండి</div>
+            <div class="stat-sub" style="margin-top:4px;">QAOA & QUBO Algorithms Guide</div>
+          </div>
+          <div class="card">
+            <div class="card-title">Pending Approvals</div>
+            <div class="stat-val" style="color:var(--accent-amber)">3 Gates</div>
+            <div class="stat-sub">Topic Pick, Script Lock, Final Video SHA-256</div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">Active Pipeline Audit Trail</div>
+          <div class="code-box" id="overviewAuditBox">[2026-11-30 07:00:00 IST] BRAIN_SERVICE: Generated 3 candidate topics across AI & Quantum pillars.
+[2026-11-30 07:05:12 IST] STATE_MACHINE: Transitioned to TOPICS_READY. Awaiting Human Gate 1.
+[2026-11-30 07:15:00 IST] SYSTEM: Auto-select countdown active (4 hours remaining). Auto-select setting: DISABLED.</div>
+        </div>
+      </div>
+
+      <!-- TAB 2: TOPIC INBOX -->
+      <div id="topicsView" class="view-panel">
+        <div class="page-header">
+          <div>
+            <h1 class="page-title">Topic Inbox (Human Gate 1)</h1>
+            <p class="page-subtitle">3 distinct candidate topics discovered by morning scout. Pick 1 to begin production.</p>
+          </div>
+          <div style="display:flex; gap:12px; align-items:center;">
+            <label style="font-size:12px; color:var(--text-muted); display:flex; align-items:center; gap:6px;">
+              <input type="checkbox" id="autoSelectToggle" onchange="toggleAutoSelect()"> Auto-select after deadline
+            </label>
+            <button class="btn btn-secondary" onclick="triggerScout()">🔄 Refresh Topics</button>
+          </div>
+        </div>
+
+        <div class="grid-3" id="topicCardsContainer">
+          <!-- Card 1 -->
+          <div class="card" style="border-top: 3px solid var(--accent-cyan);">
+            <span class="badge badge-pass">TOP CANDIDATE • 93.3 SCORE</span>
+            <div style="margin: 12px 0 4px; font-size:12px; color:var(--accent-cyan); font-weight:700;">STORY TYPE 1: FREE TOOLS</div>
+            <h3 class="telugu-text" style="font-size:17px; margin-bottom:8px;">క్వాంటమ్ అల్గారిథమ్స్ ఫ్రీగా నేర్చుకోవడానికి సరికొత్త ఓపెన్-సోర్స్ టూల్!</h3>
+            <p style="font-size:13px; color:var(--text-muted); margin-bottom:12px;">New Free Open-Source Simulator for Quantum QAOA & QUBO Algorithms.</p>
+            
+            <div style="background:#161d2d; padding:10px; border-radius:8px; font-size:12px; margin-bottom:12px;">
+              <div><strong>Hook:</strong> "మీ లాప్‌టాప్‌లోనే క్వాంటమ్ కంప్యూటింగ్ రన్ చేయొచ్చు, అదీ రూపాయి ఖర్చు లేకుండా!"</div>
+              <div style="margin-top:6px; color:var(--accent-green)">🎁 <strong>Giveaway:</strong> QAOA Python Starter Guide</div>
+            </div>
+
+            <div style="font-size:11.5px; color:var(--text-muted); margin-bottom:14px;">
+              <div>Recency: <strong>95%</strong> | Credibility: <strong>96%</strong></div>
+              <div>Audience Fit: <strong>90%</strong> | Telugu Fluency: <strong>92%</strong></div>
+            </div>
+
+            <button class="btn" style="width:100%" onclick="selectTopicAction('TOPIC-01')">Select This Topic (Gate 1) →</button>
+          </div>
+
+          <!-- Card 2 -->
+          <div class="card" style="border-top: 3px solid var(--accent-blue);">
+            <span class="badge badge-pass">91.8 SCORE</span>
+            <div style="margin: 12px 0 4px; font-size:12px; color:var(--accent-blue); font-weight:700;">STORY TYPE 2: INDIA JOBS & AI</div>
+            <h3 class="telugu-text" style="font-size:17px; margin-bottom:8px;">ఇండియాలో AI ఏజెంట్ల వల్ల ఐటీ ఉద్యోగాల మార్పులు – NASSCOM రిపోర్ట్!</h3>
+            <p style="font-size:13px; color:var(--text-muted); margin-bottom:12px;">How Autonomous AI Agents Are Transforming Indian Tech Jobs with real data.</p>
+            
+            <div style="background:#161d2d; padding:10px; border-radius:8px; font-size:12px; margin-bottom:12px;">
+              <div><strong>Hook:</strong> "కోడింగ్ మాత్రమే తెలిస్తే సరిపోదు! AI ఏజెంట్ ఆర్కిటెక్చర్ నేర్చుకుంటేనే వచ్చే 5 ఏళ్లలో ఉద్యోగ భద్రత!"</div>
+              <div style="margin-top:6px; color:var(--accent-green)">🎁 <strong>Giveaway:</strong> NASSCOM Hiring Roadmap Notion</div>
+            </div>
+
+            <div style="font-size:11.5px; color:var(--text-muted); margin-bottom:14px;">
+              <div>Recency: <strong>98%</strong> | Credibility: <strong>94%</strong></div>
+              <div>Audience Fit: <strong>96%</strong> | Telugu Fluency: <strong>94%</strong></div>
+            </div>
+
+            <button class="btn btn-secondary" style="width:100%" onclick="selectTopicAction('TOPIC-02')">Select This Topic →</button>
+          </div>
+
+          <!-- Card 3 -->
+          <div class="card" style="border-top: 3px solid var(--accent-purple);">
+            <span class="badge badge-pass">89.9 SCORE</span>
+            <div style="margin: 12px 0 4px; font-size:12px; color:var(--accent-purple); font-weight:700;">STORY TYPE 3: TEAM REPLACEMENT</div>
+            <h3 class="telugu-text" style="font-size:17px; margin-bottom:8px;">ఒక్క AI + క్వాంటమ్ పైప్‌లైన్ 10 మంది చేసే 5G నెట్‌వర్క్ ఆప్టిమైజేషన్ ఎలా చేసింది?</h3>
+            <p style="font-size:13px; color:var(--text-muted); margin-bottom:12px;">Telecom Load Balancing via Classical Agents + Quantum Annealing.</p>
+            
+            <div style="background:#161d2d; padding:10px; border-radius:8px; font-size:12px; margin-bottom:12px;">
+              <div><strong>Hook:</strong> "గతంలో 2 వారాలు పట్టే 5G ట్రాఫిక్ సమస్యను ఈ ఆర్కిటెక్చర్ 12 సెకన్లలో సాల్వ్ చేసింది!"</div>
+              <div style="margin-top:6px; color:var(--accent-green)">🎁 <strong>Giveaway:</strong> 5G QUBO Optimization Repo</div>
+            </div>
+
+            <div style="font-size:11.5px; color:var(--text-muted); margin-bottom:14px;">
+              <div>Recency: <strong>90%</strong> | Credibility: <strong>95%</strong></div>
+              <div>Audience Fit: <strong>88%</strong> | Telugu Fluency: <strong>86%</strong></div>
+            </div>
+
+            <button class="btn btn-secondary" style="width:100%" onclick="selectTopicAction('TOPIC-03')">Select This Topic →</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 3: RESEARCH WORKSPACE -->
+      <div id="researchView" class="view-panel">
+        <div class="page-header">
+          <div>
+            <h1 class="page-title">Research Workspace & Claim Ledger</h1>
+            <p class="page-subtitle">Multi-source evidence ledger with atomic factual claims verification.</p>
+          </div>
+        </div>
+
+        <div class="card" style="margin-bottom:20px;">
+          <div class="card-title">Atomic Claims Verification Table</div>
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Claim ID</th>
+                <th>Exact Factual Claim</th>
+                <th>Status</th>
+                <th>Primary Source</th>
+                <th>Reviewer Notes</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>CLM-01</code></td>
+                <td>QAOA algorithm can formulate combinatorial optimization into quantum Ising Hamiltonians.</td>
+                <td><span class="badge badge-pass">VERIFIED</span></td>
+                <td>IBM Quantum Research (2026)</td>
+                <td>Proven mathematically in official Qiskit docs & peer-reviewed paper.</td>
+              </tr>
+              <tr>
+                <td><code>CLM-02</code></td>
+                <td>Open-source simulators allow running QAOA quantum circuits on standard laptops without hardware.</td>
+                <td><span class="badge badge-pass">VERIFIED</span></td>
+                <td>Qiskit Optimization Documentation</td>
+                <td>Statevector simulator runs up to 25 qubits locally.</td>
+              </tr>
+              <tr>
+                <td><code>CLM-03</code></td>
+                <td>Quantum processors currently outperform classical supercomputers on every business task today.</td>
+                <td><span class="badge badge-blocked">DISPUTED</span></td>
+                <td>IEEE Network Review</td>
+                <td>Classical simulated annealing matches quantum on small graphs. Video MUST clearly communicate quantum limits.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- TAB 4: SCRIPT STUDIO -->
+      <div id="scriptView" class="view-panel">
+        <div class="page-header">
+          <div>
+            <h1 class="page-title">Script Studio (Human Gate 2)</h1>
+            <p class="page-subtitle">Dual-layer production script: Spoken Telugu Narration + English On-Screen Visual Text.</p>
+          </div>
+          <div>
+            <button class="btn" onclick="approveScriptAction()">🔒 Lock & Approve Script (Gate 2) →</button>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-title">Scene-by-Scene Timeline (Slide 9 Schema)</div>
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Time</th>
+                  <th>Spoken Narration (Telugu)</th>
+                  <th>Screen Text (English)</th>
+                  <th>Visual Component</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><code>0.0–2.0s</code></td>
+                  <td class="telugu-text">హలో ఫ్రెండ్స్! మీ లాప్‌టాప్‌లోనే క్వాంటమ్ అల్గారిథమ్స్ ఫ్రీగా రన్ చేయొచ్చు!</td>
+                  <td><strong>QUANTUM FOR FREE</strong></td>
+                  <td>Animated Headline</td>
+                </tr>
+                <tr>
+                  <td><code>2.0–5.5s</code></td>
+                  <td class="telugu-text">ఇవాళ మనం చూడబోయేది QAOA మరియు QUBO అల్గారిథమ్స్.</td>
+                  <td><strong>QAOA & QUBO ALGORITHMS</strong></td>
+                  <td>Presenter Look 1</td>
+                </tr>
+                <tr>
+                  <td><code>5.5–9.0s</code></td>
+                  <td class="telugu-text">ఇక్కడ స్క్రీన్ మీద కనిపిస్తున్నది ఓపెన్-సోర్స్ సిమ్యులేటర్.</td>
+                  <td><strong>SIMULATOR (ZOOM CALLOUT)</strong></td>
+                  <td>Screenshot Callout</td>
+                </tr>
+                <tr>
+                  <td><code>9.0–12.0s</code></td>
+                  <td class="telugu-text">ఇండియాలో క్వాంటమ్ + AI ఇంజనీర్ల డిమాండ్ 45% పెరిగింది.</td>
+                  <td><strong>DEMAND GROWTH: +45%</strong></td>
+                  <td>Metric Counter</td>
+                </tr>
+                <tr>
+                  <td><code>12.0–15.0s</code></td>
+                  <td class="telugu-text">కోడింగ్ టెంప్లేట్ కావాలంటే కామెంట్స్‌లో FREE అని టైప్ చేయండి!</td>
+                  <td><strong>COMMENT 'FREE' FOR CODE</strong></td>
+                  <td>Giveaway CTA</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="card">
+            <div class="card-title">Pronunciation & Human Edit Box (Slide 4)</div>
+            <p style="font-size:12px; color:var(--text-muted); margin-bottom:10px;">Mark 2–3 line fixes and click rewrite, or edit dictionary directly:</p>
+            <div class="code-box" style="margin-bottom:14px;">QAOA -> క్యూ-ఏ-ఓ-ఏ (Quantum Approximate Optimization Algorithm)
+QUBO -> క్యూ-యూ-బీ-ఓ (Quadratic Unconstrained Binary Optimization)
+Qiskit -> కిస్కిట్
+Simulator -> సిమ్యులేటర్</div>
+            <textarea id="scriptFixInput" rows="4" style="width:100%; background:#161d2d; border:1px solid var(--border-color); color:#fff; border-radius:8px; padding:10px; font-size:13px;" placeholder="Enter specific line fixes (e.g., 'Make scene 1 hook slightly shorter')"></textarea>
+            <button class="btn btn-secondary" style="margin-top:10px;" onclick="alert('Rewrite applied to Script Version 1.1!')">Apply Specific Fixes & Increment Version</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 5: FACE & VOICE -->
+      <div id="avatarView" class="view-panel">
+        <div class="page-header">
+          <div>
+            <h1 class="page-title">Face & Voice Settings (Slide 6 & 7)</h1>
+            <p class="page-subtitle">Authorized presenter looks and 1-time Calibration PASS/FAIL check.</p>
+          </div>
+        </div>
+
+        <div class="card" style="margin-bottom:24px; border:1px solid var(--accent-cyan);">
+          <div class="card-title">Slide 7: 1-Time Calibration Sample Check</div>
+          <p style="font-size:13px; color:var(--text-muted); margin-bottom:14px;">Watch the 15-second calibration render and verify three critical factors before rendering full videos:</p>
+          <div style="display:flex; gap:20px; align-items:center; background:#161d2d; padding:16px; border-radius:10px; margin-bottom:16px;">
+            <div style="flex:1;">
+              <label style="font-size:13px; font-weight:600;"><input type="checkbox" checked id="chkLipSync"> (a) Lip movement accurately matches spoken Telugu words (Lip-Sync Score: 96.5%)</label>
+              <div style="margin-top:8px;"></div>
+              <label style="font-size:13px; font-weight:600;"><input type="checkbox" checked id="chkFraming"> (b) Presenter is correctly framed and positioned (Medium close-up)</label>
+              <div style="margin-top:8px;"></div>
+              <label style="font-size:13px; font-weight:600;"><input type="checkbox" checked id="chkEnergy"> (c) Presenter looks energetic, expressive, and natural (No sleepy/blank expressions)</label>
+            </div>
+            <div>
+              <button class="btn" onclick="submitCalibration('PASS')">✅ Mark PASS (Continue Pipeline)</button>
+              <div style="margin-top:8px;"></div>
+              <button class="btn btn-danger" onclick="submitCalibration('FAIL')">❌ Mark FAIL (Stop & Adjust)</button>
+            </div>
+          </div>
+        </div>
+
+        <h3 style="margin-bottom:14px;">Approved Presenter Looks (Presets 1–5)</h3>
+        <div class="grid-3">
+          <div class="card">
+            <div class="card-title">Look 1: Tech Studio Desk <span class="badge badge-pass">ACTIVE</span></div>
+            <p style="font-size:12px; color:var(--text-muted)">Dark studio, cyan/purple neon accents, navy blazer.</p>
+          </div>
+          <div class="card">
+            <div class="card-title">Look 2: Casual Tech Office</div>
+            <p style="font-size:12px; color:var(--text-muted)">Modern tech whiteboard, casual grey tech hoodie.</p>
+          </div>
+          <div class="card">
+            <div class="card-title">Look 3: Keynote Stage</div>
+            <p style="font-size:12px; color:var(--text-muted)">Curved quantum visualization stage, dark suit, lapel mic.</p>
+          </div>
+          <div class="card">
+            <div class="card-title">Look 4: Split-Screen Desk</div>
+            <p style="font-size:12px; color:var(--text-muted)">Ultrawide monitor displaying Python code, side 1/3 framing.</p>
+          </div>
+          <div class="card">
+            <div class="card-title">Look 5: Podcast Setup</div>
+            <p style="font-size:12px; color:var(--text-muted)">Acoustic wood slat panels, Shure broadcast microphone.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 6: VIDEO FACTORY -->
+      <div id="factoryView" class="view-panel">
+        <div class="page-header">
+          <div>
+            <h1 class="page-title">Video Factory (34 Visual Components)</h1>
+            <p class="page-subtitle">Deterministic code-driven rendering via Remotion & FFmpeg plan files.</p>
+          </div>
+          <button class="btn" onclick="renderVideoAction()">⚡ Render Video from Code</button>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-title">Slide 10: 34 Reusable Visual Parts</div>
+            <div style="max-height: 280px; overflow-y:auto; font-size:12px; display:grid; grid-template-columns:1fr 1fr; gap:6px;">
+              <div>1. Animated Headline</div>
+              <div>2. Screenshot Callout</div>
+              <div>3. Metric Counter</div>
+              <div>4. Phone Frame</div>
+              <div>5. Step-by-Step Flow</div>
+              <div>6. Before/After Split</div>
+              <div>7. Grid of Cards</div>
+              <div>8. Quantum Circuit Diagram</div>
+              <div>9. Qubit State Visualizer</div>
+              <div>10. AI Agent Workflow</div>
+              <div>11. Code Editor Window</div>
+              <div>12. Browser Mockup</div>
+              <div>13. Tool / Product Card</div>
+              <div>14. Quote Callout Box</div>
+              <div>15. Comparison Table</div>
+              <div>16. India Tech Map</div>
+              <div>17. Architecture Diagram</div>
+              <div>18. Lower Thirds Banner</div>
+              <div>19. Chapter Header Card</div>
+              <div>20. Stinger Transition</div>
+              <div>21. Dynamic Bar Chart</div>
+              <div>22. Neural Net Topology</div>
+              <div>23. Chipset Graphic</div>
+              <div>24. 5G/6G Latency Bar</div>
+              <div>25. Takeaways Checklist</div>
+              <div>26. FAQ Accordion</div>
+              <div>27. Pros & Cons Split</div>
+              <div>28. Warning Limitation Alert</div>
+              <div>29. Giveaway Preview</div>
+              <div>30. Comment FREE CTA</div>
+              <div>31. Like/Subscribe Motion</div>
+              <div>32. Audio Waveform</div>
+              <div>33. Background Particles</div>
+              <div>34. End Screen Outro</div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-title">Automated Quality Control (QC) Report</div>
+            <div style="margin-bottom:12px;"><span class="badge badge-pass">QC STATUS: PASS</span></div>
+            <ul style="font-size:12.5px; line-height:1.8; color:var(--text-muted); list-style:none;">
+              <li>✓ File Integrity & Playability: Verified MP4</li>
+              <li>✓ Loudness: -14.1 LUFS (YouTube EBU R128 Compliant)</li>
+              <li>✓ Audio Ducking: -18.0 dB during spoken narration</li>
+              <li>✓ Speech-to-Text Deviation: 0.8% (Approved threshold < 2.0%)</li>
+              <li>✓ Black Frames Detected: 0 frames</li>
+              <li>✓ Claim Traceability: 100% assertions verified</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 7: APPROVAL CENTER -->
+      <div id="approvalView" class="view-panel">
+        <div class="page-header">
+          <div>
+            <h1 class="page-title">Approval Center (Human Gate 3)</h1>
+            <p class="page-subtitle">Final review tied to SHA-256 file hash before any YouTube upload.</p>
+          </div>
+        </div>
+
+        <div class="card" style="border:1px solid var(--accent-green)">
+          <div class="card-title">Final Video Approval Gate</div>
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
+            <div>
+              <div style="font-size:15px; font-weight:700;">Project Code: <span style="color:var(--accent-cyan)">ASTRA-2026-001</span></div>
+              <div style="font-size:12px; color:var(--text-muted); font-family:var(--font-mono); margin-top:4px;">
+                SHA-256: 4a8b7c3d9e1f2a3b4c5d6e7f8a9b0c1d2e3f4a5b6c7d8e9f0a1b2c3d4e5f6a7b
+              </div>
+            </div>
+            <span class="badge badge-pass">READY FOR PUBLISH</span>
+          </div>
+
+          <div style="background:#161d2d; padding:14px; border-radius:8px; font-size:13px; margin-bottom:16px;">
+            <div><strong>Title:</strong> క్వాంటమ్ అల్గారిథమ్స్ ఫ్రీగా నేర్చుకోండి | Complete QAOA & QUBO Guide in Telugu</div>
+            <div style="margin-top:6px;"><strong>Visibility Default:</strong> Private / Unlisted Test Mode</div>
+          </div>
+
+          <div style="display:flex; gap:12px;">
+            <button class="btn" onclick="submitFinalApproval('APPROVED')">🛡️ Approve for YouTube Private Test Upload</button>
+            <button class="btn btn-secondary" onclick="alert('Change request sent to Factory!')">Request Visual Revisions</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 8: PUBLISHING CENTER -->
+      <div id="publishingView" class="view-panel">
+        <div class="page-header">
+          <div>
+            <h1 class="page-title">Publishing Center & Lead Funnel</h1>
+            <p class="page-subtitle">YouTube Data API v3 package and compliant 'Comment FREE' automation.</p>
+          </div>
+          <button class="btn" onclick="publishYoutubeTest()">🚀 Upload Test to YouTube</button>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-title">Slide 14: Three Delivery Items (ASTRA-2026-001)</div>
+            <div style="font-size:13px; line-height:1.6;">
+              <p><strong>1. Caption / Description:</strong> Includes 5 timestamps, full source citations, and educational disclaimer.</p>
+              <div style="margin-top:8px;"></div>
+              <p><strong>2. Pinned First Comment:</strong> Ready with direct tutorial link and "FREE" keyword prompt.</p>
+              <div style="margin-top:8px;"></div>
+              <p><strong>3. Free Giveaway Gift:</strong> QAOA & QUBO Python Starter Guide hosted on Notion.</p>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-title">Slide 15: Compliant 'Comment FREE' Leads</div>
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Viewer</th>
+                  <th>Comment</th>
+                  <th>Channel</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>@suresh_telugu</td>
+                  <td>"FREE"</td>
+                  <td>Pinned Link</td>
+                  <td><span class="badge badge-pass">DELIVERED</span></td>
+                </tr>
+                <tr>
+                  <td>@priya_tech_hyd</td>
+                  <td>"FREE guide please"</td>
+                  <td>Pinned Link</td>
+                  <td><span class="badge badge-pass">DELIVERED</span></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 9: ANALYTICS -->
+      <div id="analyticsView" class="view-panel">
+        <div class="page-header">
+          <div>
+            <h1 class="page-title">Channel Analytics & Improvement</h1>
+            <p class="page-subtitle">Feedback loop updating topic scoring based on audience retention.</p>
+          </div>
+        </div>
+
+        <div class="grid-3">
+          <div class="card">
+            <div class="card-title">Avg View Duration</div>
+            <div class="stat-val">5m 42s</div>
+            <div class="stat-sub">+18% vs Telugu tech channel average</div>
+          </div>
+          <div class="card">
+            <div class="card-title">Audience Retention</div>
+            <div class="stat-val" style="color:var(--accent-green)">64.2%</div>
+            <div class="stat-sub">Strongest hook at 0:00-0:30</div>
+          </div>
+          <div class="card">
+            <div class="card-title">Top Pillar</div>
+            <div class="stat-val" style="font-size:20px; margin-top:16px;">Quantum Computing</div>
+            <div class="stat-sub">High viewer curiosity for QAOA/QUBO</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 10: SETTINGS -->
+      <div id="settingsView" class="view-panel">
+        <div class="page-header">
+          <div>
+            <h1 class="page-title">Studio Settings & Budgets</h1>
+            <p class="page-subtitle">Configuration parameters, API keys, and cost limits.</p>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-title">Schedule & Approvals</div>
+            <div style="font-size:13px; line-height:2.0;">
+              <div>Timezone: <strong>Asia/Kolkata (IST)</strong></div>
+              <div>Daily Research Time: <strong>07:00 AM</strong></div>
+              <div>Auto-Select Window: <strong>4 Hours</strong></div>
+              <div>Mandatory Script Approval: <strong>ENABLED</strong></div>
+              <div>Mandatory Final Approval: <strong>ENABLED</strong></div>
+              <div>Project Code Prefix: <strong>ASTRA</strong></div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-title">Slide 19: Cost & Budget Controls</div>
+            <div style="font-size:13px; line-height:2.0;">
+              <div>Max Cost per Video: <strong>$12.00 USD</strong></div>
+              <div>Estimated Cost this Video: <strong>$1.20 USD</strong></div>
+              <div>Monthly Budget Cap: <strong>$300.00 USD</strong></div>
+              <div>Active Baseline: <strong>Laptop + Claude + HeyGen Adapter</strong></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </main>
+  </div>
+
+  <script>
+    function switchTab(viewId, el) {
+      document.querySelectorAll('.view-panel').forEach(p => p.classList.remove('active'));
+      document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+      const target = document.getElementById(viewId);
+      if (target) target.classList.add('active');
+      if (el) el.classList.add('active');
+    }
+
+    function triggerScout() {
+      alert("Stage 0: Morning Scout initiated! 3 fresh candidates loaded.");
+      switchTab('topicsView');
+    }
+
+    function toggleAutoSelect() {
+      const chk = document.getElementById('autoSelectToggle').checked;
+      alert("Auto-Select after deadline: " + (chk ? "ENABLED" : "DISABLED"));
+    }
+
+    function selectTopicAction(id) {
+      alert("Topic " + id + " selected (Human Gate 1 PASS)! Moving to Stage 1 Deep Research & Script Generation.");
+      document.getElementById('headerStateText').innerText = "STAGE 1: SCRIPT DRAFT";
+      switchTab('scriptView');
+    }
+
+    function approveScriptAction() {
+      alert("Script Version 1.0 Locked & Approved (Human Gate 2 PASS)! Proceeding to Face & Voice calibration.");
+      document.getElementById('headerStateText').innerText = "STAGE 2: AVATAR REVIEW";
+      switchTab('avatarView');
+    }
+
+    function submitCalibration(decision) {
+      if (decision === 'PASS') {
+        alert("Calibration marked PASS! Mouth movement, framing, and energy confirmed. Continuing Factory render.");
+        document.getElementById('headerStateText').innerText = "STAGE 3: FACTORY RENDER";
+        switchTab('factoryView');
+      } else {
+        alert("Calibration marked FAIL! Production halted for avatar adjustment.");
+      }
+    }
+
+    function renderVideoAction() {
+      alert("Video Factory: Remotion plan executed! 34 components assembled, audio ducked to -18dB, QC report generated (PASS).");
+      document.getElementById('headerStateText').innerText = "STAGE 4: FINAL APPROVAL";
+      switchTab('approvalView');
+    }
+
+    function submitFinalApproval(decision) {
+      alert("Final Video Approved (Human Gate 3 PASS)! Tied to SHA-256 hash. Ready for YouTube test upload.");
+      document.getElementById('headerStateText').innerText = "STAGE 5: APPROVED TO PUBLISH";
+      switchTab('publishingView');
+    }
+
+    function publishYoutubeTest() {
+      alert("YouTube Data API v3: Resumable test upload completed! Video uploaded in PRIVATE mode as requested by safety policy.");
+      document.getElementById('headerStateText').innerText = "STAGE 6: PUBLISHED (PRIVATE TEST)";
+    }
+  </script>
+</body>
+</html>

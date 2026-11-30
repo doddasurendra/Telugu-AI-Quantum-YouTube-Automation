@@ -1,0 +1,43 @@
+# Environment & Secrets
+.env
+*.pem
+*.key
+*.token
+credentials.json
+client_secret*.json
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+env/
+venv/
+.venv/
+.pytest_cache/
+*.db
+automation_studio.db
+automation.db
+
+# Node & Build
+node_modules/
+dist/
+build/
+.next/
+out/
+npm-debug.log*
+
+# Media Renders & Private Assets
+/storage/
+/assets/private/
+*.mp4
+*.wav
+*.mp3
+!/sample_plans/*
+
+# IDE & OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

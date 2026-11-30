@@ -1,0 +1,99 @@
+{
+  "version": "1.0",
+  "project_code": "ASTRA-2026-001",
+  "title_english": "Quantum Computing & QAOA Algorithms in Telugu",
+  "title_telugu": "క్వాంటమ్ అల్గారిథమ్స్ ఫ్రీగా నేర్చుకోండి",
+  "duration_sec": 15.0,
+  "aspect_ratio": "16:9",
+  "resolution": { "width": 1920, "height": 1080 },
+  "fps": 30,
+  "audio_mix": {
+    "narration_track": "audio/surendra_telugu_narration.wav",
+    "background_music": "audio/ambient_tech_drive.mp3",
+    "bg_music_ducking_db": -18.0,
+    "target_lufs": -14.0
+  },
+  "motion_rules": {
+    "spring_damping": 12,
+    "spring_mass": 0.8,
+    "spring_stiffness": 100,
+    "stagger_delay_sec": 0.15
+  },
+  "scenes": [
+    {
+      "scene_id": 1,
+      "time_start": 0.0,
+      "time_end": 2.0,
+      "duration": 2.0,
+      "spoken_telugu": "హలో ఫ్రెండ్స్! మీ లాప్‌టాప్‌లోనే క్వాంటమ్ అల్గారిథమ్స్ ఫ్రీగా రన్ చేయొచ్చు!",
+      "screen_text_english": "QUANTUM COMPUTING FOR FREE",
+      "component": "Animated Headline / Flying Words",
+      "properties": {
+        "text": "QUANTUM COMPUTING FOR FREE",
+        "highlight_word": "FREE",
+        "font_size": 72,
+        "glow_color": "#00ffcc"
+      }
+    },
+    {
+      "scene_id": 2,
+      "time_start": 2.0,
+      "time_end": 5.5,
+      "duration": 3.5,
+      "spoken_telugu": "ఇవాళ మనం చూడబోయేది QAOA మరియు QUBO అల్గారిథమ్స్. వీటిని నేర్చుకుంటే భారీ అడ్వాంటేజ్ ఉంటుంది.",
+      "screen_text_english": "QAOA & QUBO ALGORITHMS",
+      "component": "Presenter Look 1",
+      "properties": {
+        "look_name": "Look 1: Tech Studio Desk",
+        "framing": "medium_closeup",
+        "lip_sync_verified": true,
+        "lower_third": "Surendra Dodda | TechWorld Quantum & AI"
+      }
+    },
+    {
+      "scene_id": 3,
+      "time_start": 5.5,
+      "time_end": 9.0,
+      "duration": 3.5,
+      "spoken_telugu": "ఇక్కడ స్క్రీన్ మీద కనిపిస్తున్నది ఓపెన్-సోర్స్ సిమ్యులేటర్. మీరు సింగిల్ క్లిక్‌తో క్వాంటమ్ సర్క్యూట్ బిల్డ్ చేయవచ్చు.",
+      "screen_text_english": "OPEN-SOURCE CIRCUIT SIMULATOR",
+      "component": "Screenshot with Callout Arrow",
+      "properties": {
+        "screenshot_url": "assets/screenshots/qiskit_simulator.png",
+        "zoom_scale": 1.25,
+        "callout_arrow_target": { "x": 640, "y": 420 },
+        "callout_label": "Drag-and-drop Qubit Gates"
+      }
+    },
+    {
+      "scene_id": 4,
+      "time_start": 9.0,
+      "time_end": 12.0,
+      "duration": 3.0,
+      "spoken_telugu": "ఇండియాలో ప్రస్తుతం క్వాంటమ్ ప్లస్ AI ఇంజనీర్ల డిమాండ్ 45% పెరిగింది. రూపాయి ఖర్చు లేకుండా ప్రారంభించండి.",
+      "screen_text_english": "INDIA TECH DEMAND: +45%",
+      "component": "Metric Counter / Number Ticker",
+      "properties": {
+        "metrics": [
+          { "label": "Talent Demand", "start": 0, "end": 45, "suffix": "%" },
+          { "label": "Tools Cost", "start": 500, "end": 0, "prefix": "$" },
+          { "label": "Sim Speedup", "start": 1, "end": 10, "suffix": "x" }
+        ]
+      }
+    },
+    {
+      "scene_id": 5,
+      "time_start": 12.0,
+      "time_end": 15.0,
+      "duration": 3.0,
+      "spoken_telugu": "పూర్తి గైడ్ మరియు పైథాన్ కోడింగ్ టెంప్లేట్ కోసం కామెంట్స్‌లో FREE అని టైప్ చేయండి!",
+      "screen_text_english": "COMMENT 'FREE' FOR ROADMAP & CODE",
+      "component": "Free Resource / Giveaway Preview",
+      "properties": {
+        "badge_text": "INSTANT RESOURCE",
+        "action_prompt": "Comment 'FREE' Below",
+        "giveaway_title": "QAOA & QUBO Starter Guide + Code"
+      }
+    }
+  ]
+}
