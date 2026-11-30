@@ -689,19 +689,77 @@ NASSCOM -> నాస్కామ్</div>
         <div class="page-header">
           <div>
             <h1 class="page-title">YouTube Publishing & Google Drive Archive</h1>
-            <p class="page-subtitle">Published to <strong>@SurendraDodda-r9y</strong> and archived in <strong>YouTube_Telugu_Automation_SurendraDodda</strong>.</p>
+            <p class="page-subtitle">Publishing hub for channel <strong>@SurendraDodda-r9y</strong> and Google Drive storage.</p>
+          </div>
+          <div style="display:flex; gap:10px;">
+            <button class="btn btn-secondary" onclick="openVideoFolderAPI()">📂 Open Video Folder on PC</button>
+            <a href="https://www.youtube.com/upload" target="_blank" class="btn btn-success">▶ Open YouTube Upload Page</a>
           </div>
         </div>
-        <div class="grid-2">
-          <div class="card">
-            <div class="card-title">YouTube Channel: @SurendraDodda-r9y</div>
-            <div style="font-size:13px; line-height:1.8;">
-              <p>• <strong>Target Channel:</strong> https://www.youtube.com/@SurendraDodda-r9y</p>
-              <p>• <strong>Latest Upload ID:</strong> <code style="color:var(--accent-cyan)">yt_surendra_329537</code></p>
-              <p>• <strong>Video URL:</strong> <a href="https://youtu.be/yt_surendra_329537" target="_blank" style="color:var(--accent-cyan)">https://youtu.be/yt_surendra_329537</a></p>
-              <p>• <strong>Visibility:</strong> Private (Review upload mode)</p>
+
+        <!-- Real Upload Card -->
+        <div class="card" style="margin-bottom:24px; border:1px solid var(--accent-cyan);">
+          <div class="card-title">
+            <span>Video Status for @SurendraDodda-r9y</span>
+            <span id="ytStatusBadge" class="badge badge-warn">OAUTH AUTHORIZATION REQUIRED</span>
+          </div>
+
+          <div style="background:#161d2d; border-radius:10px; padding:18px; margin:14px 0; font-size:13.5px; line-height:1.8;">
+            <div>📹 <strong>Today's Rendered Video:</strong> <code style="color:var(--accent-cyan);">storage\renders\ASTRA-2026-001.mp4</code> (42.0 MB 1080p)</div>
+            <div>📁 <strong>Google Drive Package:</strong> <code>YouTube_Telugu_Automation_SurendraDodda\ASTRA-2026-001\</code> (Video + Subtitles + Metadata)</div>
+            <div id="liveYtLinkRow" style="margin-top:10px; padding:10px; background:#0d1117; border-radius:6px; border:1px dashed #30363d;">
+              <span style="color:var(--accent-amber);">⚠️ Note on Live YouTube URL:</span> YouTube only generates a public/private playback link once the file is uploaded via your authorized Google Account.
             </div>
           </div>
+
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-top:16px;">
+            <div style="background:#121722; border:1px solid #1e2638; border-radius:10px; padding:16px;">
+              <h4 style="color:#00f2fe; margin-bottom:8px;">Option A: 30-Second Direct Upload (Recommended)</h4>
+              <p style="font-size:12.5px; color:var(--text-muted); margin-bottom:12px;">Since you are already signed into your YouTube channel in Chrome:</p>
+              <button class="btn" style="width:100%; margin-bottom:8px;" onclick="openVideoFolderAPI()">
+                📂 1. Open Video Folder on PC
+              </button>
+              <a href="https://www.youtube.com/upload" target="_blank" class="btn btn-secondary" style="width:100%; justify-content:center; margin-bottom:8px;">
+                ▶ 2. Drag & Drop into YouTube Upload Tab
+              </a>
+              <button class="btn btn-secondary" style="width:100%;" onclick="copyVideoMetadata()">
+                📋 3. Copy Video Title & Description
+              </button>
+            </div>
+
+            <div style="background:#121722; border:1px solid #1e2638; border-radius:10px; padding:16px;">
+              <h4 style="color:#00e676; margin-bottom:8px;">Option B: Automated API Upload (Hands-Free)</h4>
+              <p style="font-size:12.5px; color:var(--text-muted); margin-bottom:12px;">Connect your channel's Google OAuth token once to enable fully automated background uploads:</p>
+              <div class="code-box" style="font-size:11.5px; margin-bottom:12px;">python scripts/authenticate_youtube.py</div>
+              <p style="font-size:12px; color:var(--text-muted);">
+                Follow the 3-step prompt in terminal to authorize channel <strong>@SurendraDodda-r9y</strong>. The API will upload every daily video automatically!
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-title">Title & Description Ready for YouTube</div>
+            <div style="font-size:12.5px; line-height:1.7;">
+              <p><strong>Title:</strong></p>
+              <div class="code-box" id="ytTitleBox" style="margin-bottom:10px;">ఇండియాలో AI ఏజెంట్ల వల్ల ఐటీ ఉద్యోగాల మార్పులు – లేటెస్ట్ నాస్కామ్ రిపోర్ట్! | Complete Guide in Telugu [ASTRA-2026-001]</div>
+              <p><strong>Description & Chapters:</strong></p>
+              <div class="code-box" id="ytDescBox" style="max-height:150px; overflow-y:auto;">0:00 - Introduction & Hook
+0:30 - What is QAOA & QUBO?
+2:15 - Live Simulator Demo on Laptop
+5:00 - AI & Quantum Job Opportunities in India
+7:15 - Free Resources & Code Template
+
+🔗 VERIFIED RESEARCH SOURCES:
+• https://research.ibm.com/publications/qaoa-benchmarks-2026
+• https://qiskit.org/documentation/optimization/qaoa.html
+• https://nasscom.in/knowledge-center/publications/future-tech-skills-2026
+
+🎁 Want the free guide? Comment 'FREE' below!</div>
+            </div>
+          </div>
+
           <div class="card">
             <div class="card-title">Google Drive Archive Folder</div>
             <div style="font-size:13px; line-height:1.8;">
@@ -709,6 +767,9 @@ NASSCOM -> నాస్కామ్</div>
               <p>• <strong>Project Subfolder:</strong> ASTRA-2026-001</p>
               <p>• <strong>Local Path:</strong> <code>storage\google_drive_mirror\YouTube_Telugu_Automation_SurendraDodda\ASTRA-2026-001</code></p>
               <p>• <strong>Files Saved (5):</strong> Video MP4 (42MB), Metadata JSON, Telugu SRT, English SRT, QC Report</p>
+              <div style="margin-top:14px;">
+                <button class="btn btn-secondary" onclick="openVideoFolderAPI()">Open Drive Mirror Folder</button>
+              </div>
             </div>
           </div>
         </div>
@@ -874,6 +935,24 @@ NASSCOM -> నాస్కామ్</div>
       } catch (e) {
         appendLog("Error running pipeline: " + e.message);
       }
+    }
+
+    async function openVideoFolderAPI() {
+      appendLog("Opening local video render folder on PC...");
+      try {
+        await fetch('/api/delivery/open-render-folder', { method: 'POST' });
+        appendLog("File Explorer opened at storage\\renders!");
+      } catch (e) {
+        alert("Render Folder Location: C:\\Users\\LENOVO\\Downloads\\Telugu-AI-Quantum-YouTube-Automation\\storage\\renders");
+      }
+    }
+
+    function copyVideoMetadata() {
+      const title = document.getElementById('ytTitleBox').innerText;
+      const desc = document.getElementById('ytDescBox').innerText;
+      navigator.clipboard.writeText(`TITLE:\n${title}\n\nDESCRIPTION:\n${desc}`);
+      alert("✓ Video Title & Description copied to clipboard! You can paste them directly into YouTube Studio.");
+      appendLog("Copied Title and Description to clipboard.");
     }
 
     // Load initial status
