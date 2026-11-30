@@ -17,7 +17,7 @@ class Settings(BaseSettings):
     APP_VERSION: str = "1.1.0"
     DEBUG: bool = False
     ENVIRONMENT: str = "development"
-    APP_BASE_URL: str = "http://localhost:8000"
+    APP_BASE_URL: str = "http://localhost:8500"
     
     # YouTube Channel Connection
     YOUTUBE_CHANNEL_HANDLE: str = "@SurendraDodda-r9y"
