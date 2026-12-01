@@ -27,6 +27,10 @@ async def get_system_status():
 @router.post("/run-today-pipeline")
 async def run_today_pipeline():
     """Real-time production trigger: Executes full cycle from morning scout to upload and Drive save."""
+    from backend.app.core.state_machine import PipelineStateMachine, PipelineState
+    if orchestrator.state_machine.current_state != PipelineState.PENDING_RESEARCH:
+        orchestrator.state_machine = PipelineStateMachine(PipelineState.PENDING_RESEARCH)
+
     # 1. Scout 3 topics
     scout_res = await orchestrator.run_stage_0_scout()
     topics = scout_res.get("topics", [])

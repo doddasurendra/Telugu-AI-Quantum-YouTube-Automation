@@ -3,15 +3,19 @@
 Handles OAuth 2.0 authorization for channel @SurendraDodda-r9y,
 resumable uploads via googleapiclient, metadata packaging, thumbnail setting,
 and status verification.
-Enforces private/unlisted review upload default until approved.
+Dynamically reloads .env credentials so newly authorized tokens take effect immediately.
 """
 
 from typing import Dict, Any, Optional
 import os
 import logging
+from pathlib import Path
+from dotenv import dotenv_values
 from backend.app.core.config import settings
 
 logger = logging.getLogger(__name__)
+ROOT_DIR = Path(__file__).resolve().parent.parent.parent.parent
+ENV_PATH = ROOT_DIR / ".env"
 
 
 class YouTubeAdapter:
@@ -20,22 +24,29 @@ class YouTubeAdapter:
     def __init__(self):
         self.channel_handle = settings.YOUTUBE_CHANNEL_HANDLE
         self.channel_title = settings.YOUTUBE_CHANNEL_TITLE
-        self.client_id = settings.YOUTUBE_CLIENT_ID
-        self.client_secret = settings.YOUTUBE_CLIENT_SECRET
-        self.refresh_token = settings.YOUTUBE_REFRESH_TOKEN
+        self._load_credentials()
+
+    def _load_credentials(self):
+        env_vals = dotenv_values(ENV_PATH) if ENV_PATH.exists() else {}
+        self.client_id = (env_vals.get("YOUTUBE_CLIENT_ID") or settings.YOUTUBE_CLIENT_ID or "").strip()
+        self.client_secret = (env_vals.get("YOUTUBE_CLIENT_SECRET") or settings.YOUTUBE_CLIENT_SECRET or "").strip()
+        self.refresh_token = (env_vals.get("YOUTUBE_REFRESH_TOKEN") or settings.YOUTUBE_REFRESH_TOKEN or "").strip()
         self.is_connected = bool(self.client_id and self.client_secret and self.refresh_token)
 
     def get_connection_status(self) -> Dict[str, Any]:
+        self._load_credentials()
         return {
             "platform": "YouTube Data API v3",
             "channel_handle": self.channel_handle,
             "channel_title": self.channel_title,
             "connected": self.is_connected,
-            "status": "LIVE_CONNECTED" if self.is_connected else "OAUTH_CREDENTIALS_NEEDED",
+            "has_client_credentials": bool(self.client_id and self.client_secret),
+            "status": "LIVE_CONNECTED" if self.is_connected else "OAUTH_AUTHORIZATION_PENDING",
             "default_visibility": settings.DEFAULT_UPLOAD_VISIBILITY,
             "auth_instructions": (
-                "To connect @SurendraDodda-r9y: Run 'python scripts/authenticate_youtube.py' "
-                "or place your Google Cloud OAuth Client ID & Secret in .env."
+                "Connected and ready for live uploads!"
+                if self.is_connected
+                else "Complete Google sign-in via 'python scripts/authenticate_youtube.py --authorize' to authorize @SurendraDodda-r9y."
             )
         }
 
@@ -49,17 +60,17 @@ class YouTubeAdapter:
         thumbnail_path: Optional[str] = None
     ) -> Dict[str, Any]:
         """Uploads video to @SurendraDodda-r9y channel using official resumable protocol."""
+        self._load_credentials()
+
         # Resolve absolute video path
         if not os.path.isabs(video_path):
-            base_dir = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
-            resolved_video = os.path.normpath(os.path.join(base_dir, video_path.lstrip("/")))
+            resolved_video = os.path.normpath(os.path.join(str(ROOT_DIR), video_path.lstrip("/")))
         else:
             resolved_video = video_path
 
-        # If OAuth credentials are not yet configured in .env:
         if not self.is_connected:
             logger.warning(
-                f"[OAUTH REQUIRED] Cannot upload to YouTube live without OAuth token for {self.channel_handle}. "
+                f"[OAUTH REQUIRED] Cannot upload to YouTube live without OAuth refresh token for {self.channel_handle}. "
                 f"Video is preserved locally at: {resolved_video}"
             )
             return {
@@ -72,10 +83,20 @@ class YouTubeAdapter:
                 "visibility": visibility,
                 "status": "OAUTH_REQUIRED",
                 "message": (
-                    f"Video rendered successfully (42MB) at '{resolved_video}'. "
-                    f"To make the video publicly or privately live on YouTube, authorize channel {self.channel_handle} "
-                    f"using 'python scripts/authenticate_youtube.py' or upload directly to YouTube Studio."
+                    f"Video rendered successfully at '{resolved_video}'. "
+                    f"Complete Google OAuth sign-in to enable live uploads to {self.channel_handle}."
                 )
+            }
+
+        if not os.path.exists(resolved_video):
+            return {
+                "success": False,
+                "is_mock": False,
+                "channel_handle": self.channel_handle,
+                "video_id": None,
+                "url": None,
+                "error": f"Video file not found at {resolved_video}",
+                "status": "FILE_NOT_FOUND"
             }
 
         # Real Live YouTube API Upload via google-api-python-client
@@ -107,9 +128,13 @@ class YouTubeAdapter:
                 }
             }
 
-            media = MediaFileUpload(resolved_video, chunksize=-1, resumable=True, mimetype="video/mp4")
+            media = MediaFileUpload(resolved_video, chunksize=4 * 1024 * 1024, resumable=True, mimetype="video/mp4")
             request = youtube.videos().insert(part="snippet,status", body=body, media_body=media)
-            response = request.execute()
+            response = None
+            while response is None:
+                status, response = request.next_chunk()
+                if status:
+                    logger.info(f"YouTube upload progress: {int(status.progress() * 100)}%")
 
             real_video_id = response.get("id")
             real_url = f"https://www.youtube.com/watch?v={real_video_id}"

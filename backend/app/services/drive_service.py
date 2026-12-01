@@ -71,11 +71,16 @@ class DriveService:
         with open(qc_path, "w", encoding="utf-8") as f:
             json.dump(qc_report, f, indent=2)
 
-        # 4. Save video placeholder / render
+        # 4. Copy real rendered MP4 if available, otherwise preserve existing or create placeholder
         video_file_name = f"{project_code}_1080p.mp4"
         video_dest = os.path.join(project_folder, video_file_name)
-        with open(video_dest, "w", encoding="utf-8") as f:
-            f.write(f"# Video Asset for {project_code} - Target: {settings.YOUTUBE_CHANNEL_HANDLE}\n")
+        candidate_render = render_path if (render_path and os.path.exists(render_path)) else os.path.join("storage", "renders", f"{project_code}.mp4")
+        if os.path.exists(candidate_render) and os.path.getsize(candidate_render) > 1024:
+            import shutil
+            shutil.copy2(candidate_render, video_dest)
+        elif not (os.path.exists(video_dest) and os.path.getsize(video_dest) > 1024):
+            with open(video_dest, "w", encoding="utf-8") as f:
+                f.write(f"# Video Asset for {project_code} - Target: {settings.YOUTUBE_CHANNEL_HANDLE}\n")
 
         drive_url = f"https://drive.google.com/drive/folders/{self.folder_name}/{project_code}"
 
