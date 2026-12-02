@@ -81,8 +81,9 @@ class Settings(BaseSettings):
     WHATSAPP_REVIEW_TEMPLATE_NAME: str = ""
     WHATSAPP_TEMPLATE_LANGUAGE: str = "en"
     # D4: the review package must be delivered on ALL of these before the
-    # project may wait for human approval. Spec default: both.
-    REVIEW_NOTIFICATION_CHANNELS: List[str] = Field(default_factory=lambda: ["EMAIL", "WHATSAPP"])
+    # project may wait for human approval. Owner decision (2 Dec 2026): email
+    # only. Add "WHATSAPP" to re-enable the (already built) WhatsApp sender.
+    REVIEW_NOTIFICATION_CHANNELS: List[str] = Field(default_factory=lambda: ["EMAIL"])
 
     # --- Schedule (Asia/Kolkata, editable) ---------------------------------
     TIMEZONE: str = "Asia/Kolkata"
@@ -154,6 +155,17 @@ class Settings(BaseSettings):
         if not v.startswith("@") or len(v) < 2:
             raise ValueError("EXPECTED_CHANNEL_HANDLE must start with '@'")
         return v
+
+    @field_validator("REVIEW_NOTIFICATION_CHANNELS")
+    @classmethod
+    def _valid_channels(cls, v: List[str]) -> List[str]:
+        v = [c.strip().upper() for c in v]
+        if not v:
+            raise ValueError("REVIEW_NOTIFICATION_CHANNELS cannot be empty (the reviewer must be notified)")
+        bad = [c for c in v if c not in ("EMAIL", "WHATSAPP")]
+        if bad:
+            raise ValueError(f"Unknown review channel(s): {bad}; allowed: EMAIL, WHATSAPP")
+        return list(dict.fromkeys(v))
 
     @field_validator("PROJECT_CODE_PREFIX")
     @classmethod

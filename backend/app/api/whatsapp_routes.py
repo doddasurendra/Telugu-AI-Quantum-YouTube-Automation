@@ -27,6 +27,8 @@ webhook_router = APIRouter(prefix="/webhooks/whatsapp", tags=["whatsapp-webhook"
 
 @api_router.post("/test")
 def send_test_message():
+    if "WHATSAPP" not in settings.REVIEW_NOTIFICATION_CHANNELS:
+        raise HTTPException(409, "WhatsApp is disabled (not in REVIEW_NOTIFICATION_CHANNELS); nothing sent")
     name, lang = CONNECTIVITY_TEMPLATE
     with session_scope() as db:
         n = send_and_record(db, kind="CONNECTIVITY_TEST", template=name, language=lang)

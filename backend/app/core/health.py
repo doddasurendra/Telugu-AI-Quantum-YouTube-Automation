@@ -30,6 +30,9 @@ def _cred(present: bool, milestone: str, needs: str, implemented: bool = True) -
 def _whatsapp_status() -> Dict[str, Any]:
     """VERIFIED only after a test message was actually DELIVERED (signed webhook)."""
     s = settings
+    if "WHATSAPP" not in s.REVIEW_NOTIFICATION_CHANNELS:
+        return {"status": "DISABLED", "milestone": "M5",
+                "needs": "Add WHATSAPP to REVIEW_NOTIFICATION_CHANNELS to enable (sender already built)"}
     present = _has(s.WHATSAPP_CLOUD_API_TOKEN) and bool(s.WHATSAPP_PHONE_NUMBER_ID) and bool(s.REVIEWER_WHATSAPP_NUMBER)
     out = _cred(present, "M5", "WHATSAPP_PHONE_NUMBER_ID, WHATSAPP_CLOUD_API_TOKEN, REVIEWER_WHATSAPP_NUMBER")
     last = None

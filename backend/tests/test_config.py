@@ -46,3 +46,11 @@ def test_secrets_are_masked_in_repr():
     s = make(SMTP_PASSWORD="hunter2-very-secret")
     assert "hunter2" not in repr(s)
     assert "hunter2-very-secret" in s.secret_values()
+
+
+def test_review_channels_default_email_only_and_never_empty():
+    assert make().REVIEW_NOTIFICATION_CHANNELS == ["EMAIL"]
+    assert make(REVIEW_NOTIFICATION_CHANNELS=["email", "WHATSAPP"]).REVIEW_NOTIFICATION_CHANNELS == ["EMAIL", "WHATSAPP"]
+    for bad in ([], ["SMS"]):
+        with pytest.raises(ValidationError):
+            make(REVIEW_NOTIFICATION_CHANNELS=bad)

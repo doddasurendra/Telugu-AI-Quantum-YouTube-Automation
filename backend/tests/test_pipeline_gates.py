@@ -233,7 +233,24 @@ def test_blocked_qc_or_qc_for_other_file_rejected(db):
         svc.transition(p.id, S.VIDEO_READY_FOR_HUMAN_REVIEW, actor="x")
 
 
-def test_review_must_be_delivered_on_all_channels(db):
+def test_email_only_review_needs_just_email(db, monkeypatch):
+    from backend.app.core.config import settings
+    monkeypatch.setattr(settings, "REVIEW_NOTIFICATION_CHANNELS", ["EMAIL"])
+    svc = ProjectStateService(db)
+    p = svc.create_project("ASTRA-EO")
+    sv = to_qc(svc, db, p.id)
+    r = add_render(db, p.id, sv)
+    svc.transition(p.id, S.VIDEO_READY_FOR_HUMAN_REVIEW, actor="qc")
+    notify(db, p.id, r, channels=("EMAIL",), status="FAILED")
+    with pytest.raises(GateError, match="EMAIL"):
+        svc.transition(p.id, S.WAITING_FOR_EMAIL_WHATSAPP_APPROVAL, actor="x")
+    notify(db, p.id, r, channels=("EMAIL",))
+    svc.transition(p.id, S.WAITING_FOR_EMAIL_WHATSAPP_APPROVAL, actor="x")
+
+
+def test_review_must_be_delivered_on_all_channels(db, monkeypatch):
+    from backend.app.core.config import settings
+    monkeypatch.setattr(settings, "REVIEW_NOTIFICATION_CHANNELS", ["EMAIL", "WHATSAPP"])
     svc = ProjectStateService(db)
     p = svc.create_project("ASTRA-NT")
     sv = to_qc(svc, db, p.id)
