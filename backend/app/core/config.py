@@ -1,91 +1,182 @@
-"""Application Configuration Module
+"""Typed, validated application configuration.
 
-Configurable settings with Asia/Kolkata timezone, YouTube channel (@SurendraDodda-r9y),
-email delivery (sdodda073@gmail.com), Google Drive archiving, API credentials,
-scoring weights, budget caps, and daily production cadence.
+All values come from environment variables / `.env`. Personal identifiers
+(reviewer email, phone numbers) and secrets have EMPTY defaults: nothing
+personal or secret is committed to the repository. See `.env.example`.
 """
 
-from typing import List, Dict
-from pydantic_settings import BaseSettings
-from pydantic import Field, ConfigDict
+from __future__ import annotations
+
+import re
+from enum import Enum
+from typing import List
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
+
+from pydantic import Field, SecretStr, field_validator, model_validator
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class ProductionMode(str, Enum):
+    FACELESS = "FACELESS"            # Part D2 default: voiceover + visuals
+    AVATAR = "AVATAR"                # optional: authorized creator avatar
+    SCREEN_RECORDING = "SCREEN_RECORDING"
+
+
+class Visibility(str, Enum):
+    PRIVATE = "private"
+    UNLISTED = "unlisted"
+    PUBLIC = "public"
 
 
 class Settings(BaseSettings):
-    model_config = ConfigDict(env_file=".env", env_file_encoding="utf-8", extra="allow")
+    model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
 
+    # --- App -------------------------------------------------------------
     APP_NAME: str = "Telugu AI & Quantum YouTube Automation"
-    APP_VERSION: str = "1.1.0"
-    DEBUG: bool = False
+    APP_VERSION: str = "1.2.0-m1"
     ENVIRONMENT: str = "development"
     APP_BASE_URL: str = "http://localhost:8500"
-    
-    # YouTube Channel Connection
-    YOUTUBE_CHANNEL_HANDLE: str = "@SurendraDodda-r9y"
-    YOUTUBE_CHANNEL_TITLE: str = "Surendra Dodda (@SurendraDodda-r9y)"
-    YOUTUBE_CLIENT_ID: str = Field(default="", description="Google OAuth Client ID")
-    YOUTUBE_CLIENT_SECRET: str = Field(default="", description="Google OAuth Client Secret")
-    YOUTUBE_REFRESH_TOKEN: str = Field(default="", description="OAuth Refresh Token")
-    DEFAULT_UPLOAD_VISIBILITY: str = "private"  # private, unlisted, public
-    
-    # Email Notifications & Approval Workflow
-    NOTIFICATION_EMAIL: str = "sdodda073@gmail.com"
-    EMAIL_NOTIFICATIONS_ENABLED: bool = True
-    SMTP_HOST: str = "smtp.gmail.com"
+    LOG_LEVEL: str = "INFO"
+    LOG_JSON: bool = True
+    CORS_ALLOWED_ORIGINS: List[str] = Field(default_factory=lambda: ["http://localhost:8500", "http://127.0.0.1:8500"])
+
+    # --- Security ----------------------------------------------------------
+    # Signs approval/action tokens (HMAC-SHA256). Must be set; >= 32 chars.
+    APP_SECRET_KEY: SecretStr = SecretStr("")
+    # Required in header `X-Studio-Token` for every state-changing API call.
+    STUDIO_ADMIN_TOKEN: SecretStr = SecretStr("")
+    ACTION_TOKEN_TTL_HOURS: int = Field(default=48, ge=1, le=168)
+
+    # --- Database ----------------------------------------------------------
+    DATABASE_URL: str = "sqlite:///./automation.db"
+
+    # --- Channel (Part D1) -------------------------------------------------
+    # Handle the OAuth-connected channel MUST match before any upload.
+    EXPECTED_CHANNEL_HANDLE: str = "@SurendraTechVerse"
+    YOUTUBE_CLIENT_ID: str = ""
+    YOUTUBE_CLIENT_SECRET: SecretStr = SecretStr("")
+    YOUTUBE_REFRESH_TOKEN: SecretStr = SecretStr("")
+    DEFAULT_UPLOAD_VISIBILITY: Visibility = Visibility.PRIVATE
+    # Public publishing stays OFF until a private/unlisted test upload and the
+    # approval flow have passed and the owner explicitly enables it (Part C6).
+    PUBLIC_PUBLISHING_ENABLED: bool = False
+
+    # --- Human reviewer (Part D4) -----------------------------------------
+    REVIEWER_EMAIL: str = ""
+    REVIEWER_WHATSAPP_NUMBER: str = ""
+    SMTP_HOST: str = ""
     SMTP_PORT: int = 587
-    SMTP_USER: str = Field(default="sdodda073@gmail.com", description="SMTP sender / user")
-    SMTP_PASSWORD: str = Field(default="", description="Gmail App Password or SMTP secret")
-    
-    # Google Drive Folder Video Archive
-    GOOGLE_DRIVE_FOLDER_NAME: str = "YouTube_Telugu_Automation_SurendraDodda"
-    GOOGLE_DRIVE_FOLDER_ID: str = Field(default="", description="Google Drive Archive Folder ID")
-    
-    # Production Cadence: 1 video per day
-    VIDEOS_PER_DAY: int = 1
-    DAILY_RESEARCH_TIME: str = "07:00"  # 7:00 AM IST
+    SMTP_USER: str = ""
+    SMTP_PASSWORD: SecretStr = SecretStr("")
+    WHATSAPP_CLOUD_API_TOKEN: SecretStr = SecretStr("")
+    WHATSAPP_PHONE_NUMBER_ID: str = ""
+
+    # --- Schedule (Asia/Kolkata, editable) ---------------------------------
     TIMEZONE: str = "Asia/Kolkata"
-    AUTO_SELECT_DEADLINE_HOURS: int = 4  # Wait 4 hours for email topic selection
-    AUTO_SELECT_ENABLED: bool = False   # Safe default: Do NOT auto-select unless enabled
-    
-    # Mandatory Approvals
+    DAILY_RESEARCH_TIME: str = "07:00"
+    AUTO_SELECT_ENABLED: bool = False
+    AUTO_SELECT_DEADLINE_HOURS: int = Field(default=4, ge=1, le=48)
+
+    # --- Approvals (cannot be disabled for final video) --------------------
     MANDATORY_SCRIPT_APPROVAL: bool = True
-    MANDATORY_AVATAR_CALIBRATION: bool = True
     MANDATORY_FINAL_APPROVAL: bool = True
-    
-    # Content & Formats
-    DEFAULT_LONG_DURATION_MINUTES: int = 8
-    DEFAULT_SHORTS_DURATION_SECONDS: int = 58
-    DEFAULT_ASPECT_RATIO: str = "16:9"
-    DEFAULT_LANGUAGE_AUDIO: str = "te"  # Telugu spoken
-    DEFAULT_LANGUAGE_TEXT: str = "en"   # English on-screen text
-    
-    # Project Code
+    MANDATORY_AVATAR_CALIBRATION: bool = True
+
+    # --- Content -----------------------------------------------------------
+    PRODUCTION_MODE: ProductionMode = ProductionMode.FACELESS
+    DEFAULT_LONG_DURATION_MINUTES: int = Field(default=8, ge=1, le=60)
+    DEFAULT_SHORTS_DURATION_SECONDS: int = Field(default=58, ge=10, le=180)
+    DEFAULT_LANGUAGE_AUDIO: str = "te"
+    DEFAULT_LANGUAGE_TEXT: str = "en"
     PROJECT_CODE_PREFIX: str = "ASTRA"
-    
-    # Scoring Weights (Must sum to 100%)
-    WEIGHT_RECENCY: float = 0.25
-    WEIGHT_CREDIBILITY: float = 0.25
-    WEIGHT_AUDIENCE_RELEVANCE: float = 0.20
-    WEIGHT_NOVELTY: float = 0.15
-    WEIGHT_EXPLAINABILITY_TELUGU: float = 0.10
-    WEIGHT_CHANNEL_FIT: float = 0.05
-    
-    # Budgets & Limits
-    MAX_COST_PER_VIDEO_USD: float = 12.0
-    MONTHLY_BUDGET_USD: float = 300.0
-    
-    # Provider Keys & Endpoints (Optional for Mock/Sandbox Mode)
-    ANTHROPIC_API_KEY: str = Field(default="", description="Claude API key")
-    GEMINI_API_KEY: str = Field(default="", description="Gemini API key")
-    OPENAI_API_KEY: str = Field(default="", description="OpenAI API key")
-    HEYGEN_API_KEY: str = Field(default="", description="HeyGen API key")
-    ELEVENLABS_API_KEY: str = Field(default="", description="ElevenLabs API key")
-    
-    # Notion Integration
-    NOTION_API_KEY: str = Field(default="", description="Notion API Token")
-    NOTION_DATABASE_ID: str = Field(default="", description="Notion Knowledge Base")
-    
-    # Database
-    DATABASE_URL: str = "sqlite+aiosqlite:///./automation.db"
+    # Sample/mock data may be generated for UI testing. It is always labelled
+    # is_mock=True and can never pass a gate that leads to publishing.
+    ALLOW_SAMPLE_DATA: bool = True
+
+    # --- Topic scoring weights (must sum to 1.0) ---------------------------
+    WEIGHT_RECENCY: float = Field(default=0.25, ge=0, le=1)
+    WEIGHT_CREDIBILITY: float = Field(default=0.25, ge=0, le=1)
+    WEIGHT_AUDIENCE_RELEVANCE: float = Field(default=0.20, ge=0, le=1)
+    WEIGHT_NOVELTY: float = Field(default=0.15, ge=0, le=1)
+    WEIGHT_EXPLAINABILITY_TELUGU: float = Field(default=0.10, ge=0, le=1)
+    WEIGHT_CHANNEL_FIT: float = Field(default=0.05, ge=0, le=1)
+
+    # --- Budgets ------------------------------------------------------------
+    MAX_COST_PER_VIDEO_USD: float = Field(default=12.0, ge=0)
+    MONTHLY_BUDGET_USD: float = Field(default=300.0, ge=0)
+
+    # --- Providers (empty = NOT_CONNECTED) ---------------------------------
+    ANTHROPIC_API_KEY: SecretStr = SecretStr("")
+    GEMINI_API_KEY: SecretStr = SecretStr("")
+    OPENAI_API_KEY: SecretStr = SecretStr("")
+    SEARCH_API_KEY: SecretStr = SecretStr("")
+    SEARCH_PROVIDER: str = ""
+    HEYGEN_API_KEY: SecretStr = SecretStr("")
+    ELEVENLABS_API_KEY: SecretStr = SecretStr("")
+    NOTION_API_KEY: SecretStr = SecretStr("")
+    NOTION_DATABASE_ID: str = ""
+    GOOGLE_DRIVE_FOLDER_ID: str = ""
+    GOOGLE_DRIVE_FOLDER_NAME: str = "YouTube_Telugu_Automation"
+
+    # ----------------------------------------------------------------------
+    @field_validator("TIMEZONE")
+    @classmethod
+    def _valid_tz(cls, v: str) -> str:
+        try:
+            ZoneInfo(v)
+        except ZoneInfoNotFoundError as exc:  # pragma: no cover - message path
+            raise ValueError(f"Unknown timezone: {v}") from exc
+        return v
+
+    @field_validator("DAILY_RESEARCH_TIME")
+    @classmethod
+    def _valid_hhmm(cls, v: str) -> str:
+        if not re.fullmatch(r"([01]\d|2[0-3]):[0-5]\d", v):
+            raise ValueError("DAILY_RESEARCH_TIME must be HH:MM (24h)")
+        return v
+
+    @field_validator("EXPECTED_CHANNEL_HANDLE")
+    @classmethod
+    def _valid_handle(cls, v: str) -> str:
+        if not v.startswith("@") or len(v) < 2:
+            raise ValueError("EXPECTED_CHANNEL_HANDLE must start with '@'")
+        return v
+
+    @field_validator("PROJECT_CODE_PREFIX")
+    @classmethod
+    def _valid_prefix(cls, v: str) -> str:
+        if not re.fullmatch(r"[A-Z][A-Z0-9]{1,9}", v):
+            raise ValueError("PROJECT_CODE_PREFIX must be 2-10 uppercase letters/digits")
+        return v
+
+    @model_validator(mode="after")
+    def _weights_sum_to_one(self) -> "Settings":
+        total = sum(self.scoring_weights().values())
+        if abs(total - 1.0) > 1e-6:
+            raise ValueError(f"Topic scoring weights must sum to 1.0 (got {total:.4f})")
+        if not self.MANDATORY_FINAL_APPROVAL:
+            raise ValueError("MANDATORY_FINAL_APPROVAL cannot be disabled (spec: never publish without final approval)")
+        return self
+
+    # ----------------------------------------------------------------------
+    def scoring_weights(self) -> dict:
+        return {
+            "recency": self.WEIGHT_RECENCY,
+            "credibility": self.WEIGHT_CREDIBILITY,
+            "audience_relevance": self.WEIGHT_AUDIENCE_RELEVANCE,
+            "novelty": self.WEIGHT_NOVELTY,
+            "explainability_telugu": self.WEIGHT_EXPLAINABILITY_TELUGU,
+            "channel_fit": self.WEIGHT_CHANNEL_FIT,
+        }
+
+    def secret_values(self) -> List[str]:
+        """All non-empty secret values, used by the log redactor."""
+        out = []
+        for name in type(self).model_fields:
+            val = getattr(self, name)
+            if isinstance(val, SecretStr) and val.get_secret_value():
+                out.append(val.get_secret_value())
+        return out
 
 
 settings = Settings()

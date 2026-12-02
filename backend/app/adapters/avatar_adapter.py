@@ -15,8 +15,8 @@ class AvatarVoiceAdapter:
     """Adapter for AI avatar generation and Telugu voice synthesis."""
 
     def __init__(self):
-        self.heygen_key = settings.HEYGEN_API_KEY
-        self.elevenlabs_key = settings.ELEVENLABS_API_KEY
+        self.heygen_key = settings.HEYGEN_API_KEY.get_secret_value()
+        self.elevenlabs_key = settings.ELEVENLABS_API_KEY.get_secret_value()
         self.has_credentials = bool(self.heygen_key or self.elevenlabs_key)
 
     def get_status(self) -> Dict[str, Any]:

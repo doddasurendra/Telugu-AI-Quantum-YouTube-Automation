@@ -8,6 +8,7 @@ Built-in 1-click Google OAuth2 connection flow directly on FastAPI (port 8500):
 from fastapi import APIRouter, HTTPException, Query
 from fastapi.responses import RedirectResponse, HTMLResponse
 from typing import Dict, Any, Optional
+import html
 import os
 import secrets
 import urllib.parse
@@ -24,10 +25,12 @@ router = APIRouter(prefix="/delivery", tags=["Delivery & Publishing"])
 ROOT_DIR = Path(__file__).resolve().parent.parent.parent.parent
 ENV_PATH = ROOT_DIR / ".env"
 
+# Least privilege (Part A5 / D1): upload + read channel identity. Captions and
+# thumbnails need `youtube.force-ssl`; it will be requested in M6 only if
+# those features are enabled. The broad `youtube` scope is no longer requested.
 SCOPES = [
     "https://www.googleapis.com/auth/youtube.upload",
-    "https://www.googleapis.com/auth/youtube",
-    "https://www.googleapis.com/auth/youtube.readonly"
+    "https://www.googleapis.com/auth/youtube.readonly",
 ]
 
 REDIRECT_URI = "http://localhost:8500/api/delivery/youtube/callback"
@@ -44,7 +47,7 @@ async def connect_youtube_oauth():
     """Redirects browser to Google OAuth consent screen with account chooser for sdodda073@gmail.com."""
     env_vals = dotenv_values(ENV_PATH) if ENV_PATH.exists() else {}
     client_id = (env_vals.get("YOUTUBE_CLIENT_ID") or settings.YOUTUBE_CLIENT_ID or "").strip()
-    client_secret = (env_vals.get("YOUTUBE_CLIENT_SECRET") or settings.YOUTUBE_CLIENT_SECRET or "").strip()
+    client_secret = (env_vals.get("YOUTUBE_CLIENT_SECRET") or settings.YOUTUBE_CLIENT_SECRET.get_secret_value() or "").strip()
 
     if not client_id or not client_secret:
         raise HTTPException(status_code=400, detail="YOUTUBE_CLIENT_ID and YOUTUBE_CLIENT_SECRET must be set in .env")
@@ -59,7 +62,6 @@ async def connect_youtube_oauth():
         "scope": " ".join(SCOPES),
         "access_type": "offline",
         "prompt": "select_account consent",
-        "login_hint": settings.NOTIFICATION_EMAIL,
         "state": state,
         "include_granted_scopes": "true",
     }
@@ -74,13 +76,17 @@ async def youtube_oauth_callback(
     error: Optional[str] = Query(default=None),
 ):
     """Handles Google OAuth callback directly on http://localhost:8500/api/delivery/youtube/callback."""
+    # CSRF protection: the state must be one we issued, and is single-use.
+    if not state or state not in _oauth_state["valid_states"]:
+        return HTMLResponse(status_code=400, content="<h3>Invalid or expired OAuth state. Start again from the dashboard.</h3>")
+    _oauth_state["valid_states"].discard(state)
     if error:
         _oauth_state["last_error"] = error
         return HTMLResponse(
             status_code=400,
             content=(
                 f"<html><body style='background:#0a0d14;color:#fff;font-family:sans-serif;padding:40px;text-align:center;'>"
-                f"<h2 style='color:#ff5252;'>Google Authorization Error: {error}</h2>"
+                f"<h2 style='color:#ff5252;'>Google Authorization Error: {html.escape(error)}</h2>"
                 f"<p><a href='/' style='color:#00f2fe;'>Return to Studio Dashboard</a></p>"
                 f"</body></html>"
             ),
@@ -94,7 +100,7 @@ async def youtube_oauth_callback(
 
     env_vals = dotenv_values(ENV_PATH) if ENV_PATH.exists() else {}
     client_id = (env_vals.get("YOUTUBE_CLIENT_ID") or settings.YOUTUBE_CLIENT_ID or "").strip()
-    client_secret = (env_vals.get("YOUTUBE_CLIENT_SECRET") or settings.YOUTUBE_CLIENT_SECRET or "").strip()
+    client_secret = (env_vals.get("YOUTUBE_CLIENT_SECRET") or settings.YOUTUBE_CLIENT_SECRET.get_secret_value() or "").strip()
 
     token_resp = requests.post(
         "https://oauth2.googleapis.com/token",
@@ -109,28 +115,16 @@ async def youtube_oauth_callback(
     )
 
     if token_resp.status_code != 200:
-        _oauth_state["last_error"] = token_resp.text
-        return HTMLResponse(
-            status_code=500,
-            content=(
-                f"<html><body style='background:#0a0d14;color:#fff;font-family:sans-serif;padding:40px;'>"
-                f"<h2 style='color:#ff5252;'>Token Exchange Failed</h2><pre>{token_resp.text}</pre>"
-                f"<p><a href='/' style='color:#00f2fe;'>Back to Dashboard</a></p>"
-                f"</body></html>"
-            ),
-        )
+        _oauth_state["last_error"] = f"token exchange failed (HTTP {token_resp.status_code})"
+        return HTMLResponse(status_code=502, content=(
+            "<h2>Token exchange failed</h2><p>HTTP " + str(token_resp.status_code) + ". See server logs.</p>"
+            "<p><a href='/'>Back to dashboard</a></p>"))
 
     tokens = token_resp.json()
     refresh_token = tokens.get("refresh_token")
     access_token = tokens.get("access_token")
 
-    if refresh_token:
-        set_key(str(ENV_PATH), "YOUTUBE_REFRESH_TOKEN", refresh_token)
-        orchestrator.youtube._load_credentials()
-        _oauth_state["last_error"] = None
-
-    # Verify channel title
-    ch_label = settings.YOUTUBE_CHANNEL_HANDLE
+    # Part D1: identify the ACTUAL connected channel before trusting the token.
     try:
         ch_resp = requests.get(
             "https://www.googleapis.com/youtube/v3/channels",
@@ -138,30 +132,46 @@ async def youtube_oauth_callback(
             headers={"Authorization": f"Bearer {access_token}"},
             timeout=15,
         )
+        ch_resp.raise_for_status()
         items = ch_resp.json().get("items", [])
-        if items:
-            sn = items[0]["snippet"]
-            ch_label = f"{sn.get('title')} ({sn.get('customUrl', settings.YOUTUBE_CHANNEL_HANDLE)})"
-            _oauth_state["connected_channel"] = ch_label
-    except Exception:
-        pass
+    except Exception as exc:  # noqa: BLE001
+        _oauth_state["last_error"] = f"channel lookup failed: {type(exc).__name__}"
+        return HTMLResponse(status_code=502, content="<h3>Could not read the connected channel. Token NOT saved.</h3>")
 
-    return HTMLResponse(
-        content=f"""
-        <html>
-        <head><meta http-equiv="refresh" content="2;url=/" /></head>
-        <body style="background:#0a0d14;color:#f0f4f8;font-family:sans-serif;display:flex;justify-content:center;align-items:center;height:100vh;margin:0;">
-          <div style="background:#121722;border:1px solid #00e676;border-radius:14px;padding:32px;text-align:center;max-width:500px;">
-            <h2 style="color:#00e676;margin-top:0;">YouTube Connected Successfully!</h2>
-            <p style="color:#c9d1d9;">Connected Channel: <strong>{ch_label}</strong></p>
-            <p style="color:#8a99ad;font-size:13px;">Permanent refresh token saved securely. Redirecting to your Studio Dashboard...</p>
-            <a href="/" style="display:inline-block;margin-top:12px;background:#00f2fe;color:#000;padding:10px 22px;border-radius:8px;text-decoration:none;font-weight:bold;">Open Studio Dashboard</a>
-          </div>
-        </body>
-        </html>
-        """
-    )
+    if not items:
+        return HTMLResponse(status_code=400, content="<h3>This Google account has no YouTube channel. Token NOT saved.</h3>")
 
+    ch_id = items[0].get("id", "")
+    sn = items[0].get("snippet", {})
+    handle = (sn.get("customUrl") or "").strip()
+    if handle and not handle.startswith("@"):
+        handle = "@" + handle
+    expected = settings.EXPECTED_CHANNEL_HANDLE
+    if handle.lower() != expected.lower():
+        _oauth_state["last_error"] = f"wrong channel: connected {handle or '(no handle)'}, expected {expected}"
+        return HTMLResponse(status_code=409, content=(
+            f"<h2>Wrong channel - token NOT saved</h2><p>Connected: <b>{html.escape(sn.get('title', ''))}</b> "
+            f"({html.escape(handle or 'no handle')}, id {html.escape(ch_id)}).</p>"
+            f"<p>Expected: <b>{html.escape(expected)}</b>. Sign in with the Google account that owns that channel "
+            f"(choose the Brand Account if prompted), or update EXPECTED_CHANNEL_HANDLE if the handle changed.</p>"
+            f"<p><a href='/api/delivery/youtube/connect'>Try again</a></p>"))
+
+    if not refresh_token:
+        return HTMLResponse(status_code=400, content=(
+            "<h3>Google did not return a refresh token. Revoke the app at myaccount.google.com/permissions "
+            "and connect again.</h3>"))
+
+    # Stored in local .env (git-ignored). Move to a secrets manager for any hosted deployment.
+    set_key(str(ENV_PATH), "YOUTUBE_REFRESH_TOKEN", refresh_token)
+    set_key(str(ENV_PATH), "YOUTUBE_VERIFIED_CHANNEL_ID", ch_id)
+    orchestrator.youtube._load_credentials()
+    _oauth_state["last_error"] = None
+    _oauth_state["connected_channel"] = {"id": ch_id, "title": sn.get("title"), "handle": handle,
+                                         "url": f"https://www.youtube.com/channel/{ch_id}"}
+
+    return HTMLResponse(content=(
+        f"<h2>YouTube connected and verified</h2><p>{html.escape(sn.get('title', ''))} "
+        f"({html.escape(handle)}) - channel id {html.escape(ch_id)}</p><p><a href='/'>Open dashboard</a></p>"))
 
 @router.get("/status")
 async def get_delivery_status():
@@ -226,25 +236,28 @@ async def record_comment(payload: Dict[str, Any]):
 
 @router.post("/youtube/upload-test")
 async def upload_youtube_test(payload: Dict[str, Any]):
-    """Performs real YouTube upload or reports exact OAuth status."""
-    project_code = payload.get("project_code", "ASTRA-2026-001")
-    visibility = payload.get("visibility", settings.DEFAULT_UPLOAD_VISIBILITY)
-    title = payload.get("title", f"ఇండియాలో AI ఏజెంట్ల వల్ల ఐటీ ఉద్యోగాల మార్పులు [{project_code}]")
+    """Private/unlisted TEST upload of an existing local file (Part A8 / D8).
 
+    Never public. Requires a channel verified against EXPECTED_CHANNEL_HANDLE
+    during OAuth. Pre-M1 this used a hardcoded title and fabricated chapter
+    timestamps, and allowed any visibility."""
+    import re
+    project_code = str(payload.get("project_code", ""))
+    if not re.fullmatch(r"[A-Za-z0-9_\-]{3,40}", project_code):
+        raise HTTPException(status_code=422, detail="project_code must be 3-40 chars [A-Za-z0-9_-]")
+    visibility = payload.get("visibility", "private")
+    if visibility not in ("private", "unlisted"):
+        raise HTTPException(status_code=422, detail="Test uploads may only be private or unlisted.")
+    env_vals = dotenv_values(ENV_PATH) if ENV_PATH.exists() else {}
+    if not env_vals.get("YOUTUBE_VERIFIED_CHANNEL_ID"):
+        raise HTTPException(status_code=409, detail=(
+            f"No channel verified as {settings.EXPECTED_CHANNEL_HANDLE}. Connect via /api/delivery/youtube/connect first."))
     video_path = f"storage/renders/{project_code}.mp4"
-
     res = await orchestrator.youtube.upload_video(
         video_path=video_path,
-        title=title,
-        description=(
-            "0:00 - Introduction & Hook\n"
-            "0:30 - What is QAOA & QUBO?\n"
-            "2:15 - Live Simulator Demo on Laptop\n"
-            "5:00 - AI & Quantum Job Opportunities in India\n"
-            "7:15 - Free Resources & Code Template\n\n"
-            "🎁 Want the free guide? Comment 'FREE' below!"
-        ),
-        tags=["Telugu Tech", "Quantum Computing", "AI Agents", "Surendra Dodda"],
-        visibility=visibility
+        title=str(payload.get("title") or f"[TEST UPLOAD] {project_code}")[:100],
+        description="Automated pipeline test upload (private/unlisted). Not for publication.",
+        tags=["test"],
+        visibility=visibility,
     )
     return res

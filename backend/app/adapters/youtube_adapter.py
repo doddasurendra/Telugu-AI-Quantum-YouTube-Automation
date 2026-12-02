@@ -22,16 +22,17 @@ class YouTubeAdapter:
     """Provider-independent adapter for YouTube Data API v3 targeting @SurendraDodda-r9y."""
 
     def __init__(self):
-        self.channel_handle = settings.YOUTUBE_CHANNEL_HANDLE
-        self.channel_title = settings.YOUTUBE_CHANNEL_TITLE
+        self.channel_handle = settings.EXPECTED_CHANNEL_HANDLE
+        self.channel_title = settings.EXPECTED_CHANNEL_HANDLE
         self._load_credentials()
 
     def _load_credentials(self):
         env_vals = dotenv_values(ENV_PATH) if ENV_PATH.exists() else {}
         self.client_id = (env_vals.get("YOUTUBE_CLIENT_ID") or settings.YOUTUBE_CLIENT_ID or "").strip()
-        self.client_secret = (env_vals.get("YOUTUBE_CLIENT_SECRET") or settings.YOUTUBE_CLIENT_SECRET or "").strip()
-        self.refresh_token = (env_vals.get("YOUTUBE_REFRESH_TOKEN") or settings.YOUTUBE_REFRESH_TOKEN or "").strip()
+        self.client_secret = (env_vals.get("YOUTUBE_CLIENT_SECRET") or settings.YOUTUBE_CLIENT_SECRET.get_secret_value() or "").strip()
+        self.refresh_token = (env_vals.get("YOUTUBE_REFRESH_TOKEN") or settings.YOUTUBE_REFRESH_TOKEN.get_secret_value() or "").strip()
         self.is_connected = bool(self.client_id and self.client_secret and self.refresh_token)
+        self.verified_channel_id = (env_vals.get("YOUTUBE_VERIFIED_CHANNEL_ID") or "").strip()
 
     def get_connection_status(self) -> Dict[str, Any]:
         self._load_credentials()
@@ -41,12 +42,14 @@ class YouTubeAdapter:
             "channel_title": self.channel_title,
             "connected": self.is_connected,
             "has_client_credentials": bool(self.client_id and self.client_secret),
-            "status": "LIVE_CONNECTED" if self.is_connected else "OAUTH_AUTHORIZATION_PENDING",
-            "default_visibility": settings.DEFAULT_UPLOAD_VISIBILITY,
+            "verified_channel_id": self.verified_channel_id or None,
+            "status": ("CHANNEL_VERIFIED" if (self.is_connected and self.verified_channel_id)
+                       else "CREDENTIALS_PRESENT_UNVERIFIED" if self.is_connected else "NOT_CONNECTED"),
+            "default_visibility": settings.DEFAULT_UPLOAD_VISIBILITY.value,
+            "public_publishing_enabled": settings.PUBLIC_PUBLISHING_ENABLED,
             "auth_instructions": (
-                "Connected and ready for live uploads!"
-                if self.is_connected
-                else "Complete Google sign-in via 'python scripts/authenticate_youtube.py --authorize' to authorize @SurendraDodda-r9y."
+                f"Open /api/delivery/youtube/connect and sign in with the account that owns {self.channel_handle}. "
+                "The token is saved only if the connected channel matches."
             )
         }
 
@@ -67,6 +70,11 @@ class YouTubeAdapter:
             resolved_video = os.path.normpath(os.path.join(str(ROOT_DIR), video_path.lstrip("/")))
         else:
             resolved_video = video_path
+
+        if visibility == "public" and not settings.PUBLIC_PUBLISHING_ENABLED:
+            return {"success": False, "is_mock": False, "video_id": None, "url": None,
+                    "status": "PUBLIC_PUBLISHING_DISABLED",
+                    "error": "Public uploads are disabled until PUBLIC_PUBLISHING_ENABLED=true is set by the owner."}
 
         if not self.is_connected:
             logger.warning(

@@ -22,9 +22,11 @@ ENV_PATH = ROOT_DIR / ".env"
 
 SCOPES = [
     "https://www.googleapis.com/auth/youtube.upload",
-    "https://www.googleapis.com/auth/youtube",
     "https://www.googleapis.com/auth/youtube.readonly"
 ]
+# NOTE: this helper does not verify the channel handle. Prefer the dashboard
+# flow (/api/delivery/youtube/connect), which saves the token only after the
+# connected channel matches EXPECTED_CHANNEL_HANDLE.
 
 
 def print_setup_guide():

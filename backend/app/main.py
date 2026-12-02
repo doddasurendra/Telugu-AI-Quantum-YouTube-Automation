@@ -1,16 +1,27 @@
-"""Main FastAPI Application Entry Point
+"""FastAPI application entry point.
 
-Serves the visual Studio Dashboard at root URL (/ and /dashboard),
-mounts all API routers, enables CORS, and initializes database storage.
+* Structured JSON logging with secret redaction.
+* Alembic migrations applied on startup (relational schema in backend/app/db).
+* CORS restricted to configured origins; every state-changing /api request
+  must carry `X-Studio-Token` (forces a CORS preflight, blocking cross-site
+  requests from other web pages to localhost).
+* /health reports real integration status. Nothing is reported as connected
+  unless credentials exist, and nothing as verified unless checked.
 """
 
+import hmac
+import logging
 import os
+
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
+
 from backend.app.core.config import settings
 from backend.app.core.database import repo
+from backend.app.core.health import database_status, integration_status
+from backend.app.core.logging_config import configure_logging
 from backend.app.api.topic_routes import router as topic_router
 from backend.app.api.script_routes import router as script_router
 from backend.app.api.avatar_routes import router as avatar_router
@@ -19,172 +30,93 @@ from backend.app.api.publishing_routes import router as publishing_router
 from backend.app.api.settings_routes import router as settings_router
 from backend.app.api.email_action_routes import router as email_action_router
 
-# Path to Dashboard HTML
+configure_logging()
+logger = logging.getLogger("studio")
+
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 DASHBOARD_PATH = os.path.join(BASE_DIR, "frontend", "dashboard.html")
 STORAGE_PATH = os.path.join(BASE_DIR, "storage")
 os.makedirs(STORAGE_PATH, exist_ok=True)
 
-app = FastAPI(
-    title=settings.APP_NAME,
-    version=settings.APP_VERSION,
-    description="Telugu AI & Quantum YouTube Automation Platform - Production API"
-)
+SAFE_METHODS = {"GET", "HEAD", "OPTIONS"}
+
+app = FastAPI(title=settings.APP_NAME, version=settings.APP_VERSION,
+              description="Telugu AI & Quantum YouTube Automation Platform")
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_origins=settings.CORS_ALLOWED_ORIGINS,
+    allow_credentials=False,
+    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"],
+    allow_headers=["Content-Type", "X-Studio-Token"],
 )
 
-# Mount Static Storage
+
+@app.middleware("http")
+async def require_admin_for_mutations(request: Request, call_next):
+    if request.method not in SAFE_METHODS and request.url.path.startswith("/api/"):
+        configured = settings.STUDIO_ADMIN_TOKEN.get_secret_value()
+        if not configured:
+            return JSONResponse(status_code=503, content={
+                "detail": "STUDIO_ADMIN_TOKEN is not configured; state-changing actions are disabled. See .env.example."})
+        supplied = request.headers.get("x-studio-token", "")
+        if not hmac.compare_digest(supplied, configured):
+            return JSONResponse(status_code=401, content={"detail": "Missing or invalid X-Studio-Token header."})
+    return await call_next(request)
+
+
+# NOTE: /storage serves local renders for preview on localhost only. It must
+# not be exposed publicly (contains unpublished videos).
 app.mount("/storage", StaticFiles(directory=STORAGE_PATH), name="storage")
 
-# Mount API Routers
-app.include_router(topic_router, prefix="/api")
-app.include_router(script_router, prefix="/api")
-app.include_router(avatar_router, prefix="/api")
-app.include_router(video_router, prefix="/api")
-app.include_router(publishing_router, prefix="/api")
-app.include_router(settings_router, prefix="/api")
-app.include_router(email_action_router, prefix="/api")
+for r in (topic_router, script_router, avatar_router, video_router,
+          publishing_router, settings_router, email_action_router):
+    app.include_router(r, prefix="/api")
 
 
 @app.on_event("startup")
 async def on_startup():
-    await repo.init_db()
+    from backend.app.db.session import upgrade_to_head
+    upgrade_to_head()
+    await repo.init_db()  # legacy key-value store used by pre-M1 routes
+    logger.info("startup complete", extra={"ctx": {"db": database_status()}})
 
 
 @app.get("/", response_class=HTMLResponse)
 async def serve_root():
-    """Serves the complete 10-tab Studio Dashboard at the root web URL."""
-    if os.path.exists(DASHBOARD_PATH):
-        return FileResponse(DASHBOARD_PATH)
-    return "<h1>Telugu AI & Quantum Studio Dashboard loading...</h1>"
-
-
-@app.get("/dashboard", response_class=HTMLResponse)
-async def serve_dashboard():
-    """Direct alias to Studio Dashboard."""
     if os.path.exists(DASHBOARD_PATH):
         return FileResponse(DASHBOARD_PATH)
     return "<h1>Dashboard file not found</h1>"
 
 
-@app.get("/health")
-async def health_check(request: Request):
-    """Health check endpoint. Renders interactive UI when opened in browser, JSON for APIs."""
-    accept_header = request.headers.get("accept", "")
-    
-    # If viewed in a web browser, display a visual health card with 1-click button to dashboard
-    if "text/html" in accept_header:
-        return HTMLResponse(content=f"""
-        <!DOCTYPE html>
-        <html lang="en">
-        <head>
-          <meta charset="UTF-8">
-          <meta name="viewport" content="width=device-width, initial-scale=1.0">
-          <title>System Status - Telugu AI & Quantum Studio</title>
-          <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
-          <style>
-            body {{
-              background-color: #0a0d14;
-              color: #f0f4f8;
-              font-family: 'Plus Jakarta Sans', sans-serif;
-              display: flex;
-              align-items: center;
-              justify-content: center;
-              min-height: 100vh;
-              margin: 0;
-            }}
-            .card {{
-              background: #121722;
-              border: 1px solid #1e2638;
-              border-radius: 16px;
-              padding: 32px 36px;
-              max-width: 540px;
-              width: 90%;
-              box-shadow: 0 12px 36px rgba(0,0,0,0.5);
-              text-align: center;
-            }}
-            .badge-pulse {{
-              display: inline-flex;
-              align-items: center;
-              gap: 8px;
-              background: rgba(0, 230, 118, 0.15);
-              border: 1px solid #00e676;
-              color: #00e676;
-              padding: 6px 14px;
-              border-radius: 20px;
-              font-size: 13px;
-              font-weight: 700;
-              margin-bottom: 16px;
-            }}
-            .dot {{
-              width: 8px;
-              height: 8px;
-              border-radius: 50%;
-              background: #00e676;
-              box-shadow: 0 0 10px #00e676;
-            }}
-            h2 {{ font-size: 22px; margin: 0 0 8px; font-weight: 800; }}
-            p {{ color: #8a99ad; font-size: 13.5px; margin: 0 0 24px; }}
-            .details {{
-              background: #161d2d;
-              border-radius: 10px;
-              padding: 16px;
-              text-align: left;
-              font-size: 13px;
-              line-height: 1.8;
-              margin-bottom: 24px;
-            }}
-            .btn {{
-              background: linear-gradient(135deg, #00f2fe, #4facfe);
-              color: #000;
-              padding: 12px 24px;
-              border-radius: 8px;
-              text-decoration: none;
-              font-weight: 700;
-              font-size: 14px;
-              display: inline-block;
-              box-shadow: 0 4px 16px rgba(0, 242, 254, 0.3);
-            }}
-          </style>
-        </head>
-        <body>
-          <div class="card">
-            <div class="badge-pulse">
-              <div class="dot"></div>
-              SYSTEM STATUS: HEALTHY & ONLINE
-            </div>
-            <h2>Telugu AI & Quantum Studio</h2>
-            <p>Production server is running on port 8500.</p>
-            <div class="details">
-              <div>▶ <strong>YouTube Channel:</strong> <span style="color:#ff5252">{settings.YOUTUBE_CHANNEL_HANDLE}</span></div>
-              <div>✉️ <strong>Notification Email:</strong> <span style="color:#00f2fe">{settings.NOTIFICATION_EMAIL}</span></div>
-              <div>📁 <strong>Drive Folder:</strong> {settings.GOOGLE_DRIVE_FOLDER_NAME}</div>
-              <div>⏰ <strong>Daily Cadence:</strong> {settings.VIDEOS_PER_DAY} Video / Day ({settings.DAILY_RESEARCH_TIME} IST)</div>
-            </div>
-            <a href="/" class="btn">🚀 Open Full Studio Dashboard →</a>
-          </div>
-        </body>
-        </html>
-        """)
+@app.get("/dashboard", response_class=HTMLResponse)
+async def serve_dashboard():
+    return await serve_root()
 
-    # Return pure JSON for API / programmatic checks
+
+@app.get("/health/live")
+async def liveness():
+    return {"status": "alive"}
+
+
+@app.get("/health")
+async def health_check():
+    db = database_status()
     return JSONResponse(content={
-        "status": "healthy",
+        "status": "ok" if db["status"] == "OK" else "degraded",
         "app": settings.APP_NAME,
         "version": settings.APP_VERSION,
         "environment": settings.ENVIRONMENT,
-        "youtube_channel": settings.YOUTUBE_CHANNEL_HANDLE,
-        "notification_email": settings.NOTIFICATION_EMAIL,
-        "drive_folder": settings.GOOGLE_DRIVE_FOLDER_NAME
+        "database": db,
+        "production_mode_default": settings.PRODUCTION_MODE.value,
+        "integrations": integration_status(),
+        "legacy_pipeline_notice": (
+            "Pre-M1 services (brain/research/script/factory) produce SAMPLE data only, "
+            "labelled is_mock=true. See docs/AUDIT.md."
+        ),
     })
 
 
 if __name__ == "__main__":
     import uvicorn
-    uvicorn.run("backend.app.main:app", host="0.0.0.0", port=8500, reload=True)
+    uvicorn.run("backend.app.main:app", host="127.0.0.1", port=8500, reload=True)

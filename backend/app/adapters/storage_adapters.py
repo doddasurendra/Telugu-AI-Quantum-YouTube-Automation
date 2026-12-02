@@ -15,7 +15,7 @@ class StorageAdapter:
     """Manages Notion step-by-step guides and Google Drive project archives."""
 
     def __init__(self):
-        self.notion_key = settings.NOTION_API_KEY
+        self.notion_key = settings.NOTION_API_KEY.get_secret_value()
         self.drive_folder = settings.GOOGLE_DRIVE_FOLDER_ID
 
     def get_status(self) -> Dict[str, Any]:

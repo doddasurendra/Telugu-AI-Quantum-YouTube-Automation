@@ -53,7 +53,7 @@ class DriveService:
             json.dump({
                 "project_code": project_code,
                 "archived_at": datetime.utcnow().isoformat(),
-                "channel": settings.YOUTUBE_CHANNEL_HANDLE,
+                "channel": settings.EXPECTED_CHANNEL_HANDLE,
                 "metadata": video_metadata,
                 "qc": qc_report
             }, f, indent=2, ensure_ascii=False)
@@ -78,19 +78,21 @@ class DriveService:
         if os.path.exists(candidate_render) and os.path.getsize(candidate_render) > 1024:
             import shutil
             shutil.copy2(candidate_render, video_dest)
-        elif not (os.path.exists(video_dest) and os.path.getsize(video_dest) > 1024):
-            with open(video_dest, "w", encoding="utf-8") as f:
-                f.write(f"# Video Asset for {project_code} - Target: {settings.YOUTUBE_CHANNEL_HANDLE}\n")
-
-        drive_url = f"https://drive.google.com/drive/folders/{self.folder_name}/{project_code}"
+        # Pre-M1 wrote a text placeholder named .mp4 and returned a fabricated
+        # drive.google.com URL. This is a LOCAL mirror only; real Google Drive
+        # upload is Milestone 7.
+        video_copied = os.path.exists(video_dest) and os.path.getsize(video_dest) > 1024
+        drive_url = None
 
         result = {
             "success": True,
+            "destination": "LOCAL_MIRROR_ONLY",
+            "google_drive_uploaded": False,
+            "video_copied": video_copied,
             "project_code": project_code,
             "root_folder": self.folder_name,
             "drive_url": drive_url,
-            "archived_files": [
-                video_file_name,
+            "archived_files": ([video_file_name] if video_copied else []) + [
                 "metadata_package.json",
                 "subtitles_telugu.srt",
                 "subtitles_english.srt",

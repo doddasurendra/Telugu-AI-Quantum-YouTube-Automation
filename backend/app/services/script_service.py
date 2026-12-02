@@ -22,7 +22,8 @@ class ScriptService:
         topic_title_telugu: str,
         duration_type: str = "longform"
     ) -> ScriptVersion:
-        """Generates scene-by-scene bilingual production script."""
+        """Returns a SAMPLE script (is_mock=True). Real LLM-generated, fact-checked
+        Telugu scripting is Milestone 3."""
         version_id = f"SCR-{uuid.uuid4().hex[:8]}"
 
         scenes = [
@@ -60,10 +61,10 @@ class ScriptService:
                 scene_id=4,
                 time_start=10.0,
                 time_end=13.5,
-                spoken_telugu="ఇండియాలో ప్రస్తుతం క్వాంటమ్ ప్లస్ AI ఇంజనీర్ల డిమాండ్ 45% పెరిగింది. రియల్ డేటాతో కూడిన స్టడీ ఇది.",
-                screen_text_english="DEMAND GROWTH: +45% (NASSCOM 2026)",
+                spoken_telugu="[SAMPLE] ఈ సీన్‌లో సోర్స్‌తో వెరిఫై చేసిన నంబర్ మాత్రమే వస్తుంది.",
+                screen_text_english="[SAMPLE] VERIFIED NUMBER PLACEHOLDER",
                 visual_component="Metric Counter / Number Ticker",
-                b_roll_suggestion="Three dynamic counters counting from 0 to 45%",
+                b_roll_suggestion="Counter animating a source-verified number",
                 pronunciation_notes="పర్సెంట్ (Percent), ఇంజనీర్స్ (Engineers)"
             ),
             SceneNarration(
@@ -85,7 +86,7 @@ class ScriptService:
             "1\n00:00:00,000 --> 00:00:02,500\nహలో ఫ్రెండ్స్! మీ లాప్‌టాప్‌లోనే క్వాంటమ్ అల్గారిథమ్స్ ఫ్రీగా రన్ చేయొచ్చు!\n\n"
             "2\n00:00:02,500 --> 00:00:06,000\nQAOA మరియు QUBO అల్గారిథమ్స్ నేర్చుకుంటే భారీ అడ్వాంటేజ్ ఉంటుంది.\n\n"
             "3\n00:00:06,000 --> 00:00:10,000\nఇక్కడ స్క్రీన్ మీద కనిపిస్తున్నది ఓపెన్-సోర్స్ సిమ్యులేటర్.\n\n"
-            "4\n00:00:10,000 --> 00:00:13,500\nఇండియాలో క్వాంటమ్ + AI ఇంజనీర్ల డిమాండ్ 45% పెరిగింది.\n\n"
+            "4\n00:00:10,000 --> 00:00:13,500\n[SAMPLE] వెరిఫై చేసిన నంబర్ ప్లేస్‌హోల్డర్\n\n"
             "5\n00:00:13,500 --> 00:00:17,000\nగైడ్ కోసం కామెంట్స్‌లో FREE అని టైప్ చేయండి!\n"
         )
 
@@ -93,7 +94,7 @@ class ScriptService:
             "1\n00:00:00,000 --> 00:00:02,500\nHello friends! Did you know you can run quantum algorithms for free on your laptop?\n\n"
             "2\n00:00:02,500 --> 00:00:06,000\nToday we explore QAOA & QUBO algorithms for AI & Quantum careers.\n\n"
             "3\n00:00:06,000 --> 00:00:10,000\nHere on screen is the open-source quantum simulator.\n\n"
-            "4\n00:00:10,000 --> 00:00:13,500\nDemand for Quantum + AI talent in India grew by 45%.\n\n"
+            "4\n00:00:10,000 --> 00:00:13,500\n[SAMPLE] Verified number placeholder\n\n"
             "5\n00:00:13,500 --> 00:00:17,000\nComment 'FREE' for the complete guide & code templates!\n"
         )
 

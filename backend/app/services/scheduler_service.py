@@ -27,9 +27,9 @@ class DailySchedulerService:
     def __init__(self):
         self.timezone = settings.TIMEZONE
         self.daily_time = settings.DAILY_RESEARCH_TIME
-        self.videos_per_day = settings.VIDEOS_PER_DAY
-        self.channel_handle = settings.YOUTUBE_CHANNEL_HANDLE
-        self.notification_email = settings.NOTIFICATION_EMAIL
+        self.videos_per_day = 1
+        self.channel_handle = settings.EXPECTED_CHANNEL_HANDLE
+        self.notification_email = settings.REVIEWER_EMAIL
         self.is_running = False
 
     def get_schedule_status(self) -> Dict[str, Any]:

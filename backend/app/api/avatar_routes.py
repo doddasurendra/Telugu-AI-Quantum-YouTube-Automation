@@ -17,10 +17,19 @@ async def get_presenter_profile():
 @router.post("/calibrate")
 async def calibrate_sample(payload: Dict[str, Any]):
     """Slide 7: Calibration 1-time PASS/FAIL check."""
-    decision = payload.get("decision", "PASS")
-    lip_sync = payload.get("lip_sync_rating", 96.5)
-    framing_ok = payload.get("framing_accurate", True)
-    energy_ok = payload.get("energetic_appearance", True)
+    # Every field must be supplied by the human reviewer; nothing defaults to PASS.
+    required = ("decision", "lips_match", "framing_accurate", "energetic_appearance")
+    missing = [k for k in required if k not in payload]
+    if missing:
+        raise HTTPException(status_code=422, detail=f"Human review fields required: {missing}")
+    decision = payload["decision"]
+    if decision not in ("PASS", "FAIL"):
+        raise HTTPException(status_code=422, detail="decision must be PASS or FAIL")
+    if not bool(payload["lips_match"]):
+        decision = "FAIL"
+    lip_sync = "human: lips match" if payload["lips_match"] else "human: lips do NOT match"
+    framing_ok = bool(payload["framing_accurate"])
+    energy_ok = bool(payload["energetic_appearance"])
     notes = payload.get("notes", "")
 
     try:

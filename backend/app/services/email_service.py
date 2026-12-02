@@ -11,9 +11,8 @@ import smtplib
 from email.mime.multipart import MIMEMultipart
 from email.mime.text import MIMEText
 import logging
-import hashlib
-import time
 from backend.app.core.config import settings
+from backend.app.core.security import TokenError, issue_action_token, verify_action_token
 from backend.app.core.database import repo
 
 logger = logging.getLogger(__name__)
@@ -23,27 +22,33 @@ class EmailService:
     """Manages email dispatch to sdodda073@gmail.com with secure approval tokens."""
 
     def __init__(self):
-        self.recipient_email = settings.NOTIFICATION_EMAIL
-        self.channel_handle = settings.YOUTUBE_CHANNEL_HANDLE
+        self.recipient_email = settings.REVIEWER_EMAIL
+        self.channel_handle = settings.EXPECTED_CHANNEL_HANDLE
         self.base_url = settings.APP_BASE_URL
         self.smtp_host = settings.SMTP_HOST
         self.smtp_port = settings.SMTP_PORT
         self.smtp_user = settings.SMTP_USER
-        self.smtp_password = settings.SMTP_PASSWORD
-        self.is_configured = bool(self.smtp_password)
+        self.smtp_password = settings.SMTP_PASSWORD.get_secret_value()
+        self.is_configured = bool(self.smtp_password and self.smtp_host and self.recipient_email)
 
-    def generate_action_token(self, action: str, entity_id: str) -> str:
-        """Generates a verifiable action token for one-click email links."""
-        payload = f"{action}:{entity_id}:{int(time.time() // 86400)}:secret_salt"
-        return hashlib.sha256(payload.encode()).hexdigest()[:16]
+    def generate_action_token(self, action: str, entity_id: str, version: str = "") -> Optional[str]:
+        """HMAC-signed, expiring token bound to action + object + version.
+        Pre-M1 tokens were sha256(...+'secret_salt')[:16] with the salt committed
+        to git, i.e. forgeable by anyone. Returns None if APP_SECRET_KEY is unset."""
+        try:
+            return issue_action_token(action, entity_id, version=version, reviewer=self.recipient_email)
+        except TokenError as exc:
+            logger.warning("action links disabled: %s", exc)
+            return None
 
-    def verify_action_token(self, token: str, action: str, entity_id: str) -> bool:
-        """Verifies action token validity (valid for 48 hours)."""
-        today_token = self.generate_action_token(action, entity_id)
-        # Also check yesterday's token for clock tolerance
-        yesterday_payload = f"{action}:{entity_id}:{int(time.time() // 86400) - 1}:secret_salt"
-        yesterday_token = hashlib.sha256(yesterday_payload.encode()).hexdigest()[:16]
-        return token in (today_token, yesterday_token)
+    def verify_action_token(self, token: str, action: str, entity_id: str, version: Optional[str] = None) -> bool:
+        """Signature/expiry/binding check only. Replay protection (single-use
+        nonce) is enforced by the caller against the used_nonces table."""
+        try:
+            verify_action_token(token, action, entity_id, version=version)
+            return True
+        except TokenError:
+            return False
 
     async def send_daily_topics_email(self, topics: List[Dict[str, Any]]) -> Dict[str, Any]:
         """Sends daily 3-topic shortlist to sdodda073@gmail.com."""
@@ -120,10 +125,11 @@ class EmailService:
         """Sends final video review email to sdodda073@gmail.com with one-click approve & upload button."""
         subject = f"🎬 [APPROVAL REQUIRED] Video Ready for {self.channel_handle} ({project_code})"
         
-        token_approve = self.generate_action_token("approve_video", project_code)
+        # Approval token is bound to the exact file hash being reviewed.
+        token_approve = self.generate_action_token("approve_video", project_code, version=file_hash or "")
         approve_url = f"{self.base_url}/api/email-action/approve-video?project_code={project_code}&token={token_approve}"
-        
-        token_reject = self.generate_action_token("reject_video", project_code)
+
+        token_reject = self.generate_action_token("reject_video", project_code, version=file_hash or "")
         reject_url = f"{self.base_url}/api/email-action/reject-video?project_code={project_code}&token={token_reject}"
 
         html_content = f"""
@@ -143,9 +149,8 @@ class EmailService:
                     <p style="color:#8a99ad; margin:0 0 10px; font-size:13px;">{title_english}</p>
                     <div style="font-size:12px; color:#c9d1d9; line-height:1.6;">
                         • <strong>Duration:</strong> {duration_sec} seconds<br>
-                        • <strong>Loudness:</strong> -14.1 LUFS (YouTube EBU R128 Compliant)<br>
-                        • <strong>Lip-Sync & Speech:</strong> 97.2% verified alignment<br>
-                        • <strong>File SHA-256 Hash:</strong> <code style="color:#79c0ff;">{file_hash[:24]}...</code>
+                        • <strong>QC report:</strong> see dashboard (measured values only)<br>
+                        • <strong>File SHA-256 Hash:</strong> <code style="color:#79c0ff;">{(file_hash or "NONE - no file")[:24]}...</code>
                     </div>
                 </div>
 
@@ -180,13 +185,13 @@ class EmailService:
     async def _dispatch_email(self, to_email: str, subject: str, html_body: str) -> Dict[str, Any]:
         """Dispatches email via SMTP or records to log in test/sandbox mode."""
         if not self.is_configured:
-            logger.info(f"[EMAIL SANDBOX] Email successfully prepared for {to_email}: {subject}")
+            logger.info("[EMAIL NOT_CONFIGURED] email NOT sent: %s", subject)
             return {
-                "sent": True,
-                "mode": "SANDBOX_MOCK",
-                "recipient": to_email,
+                "sent": False,
+                "mode": "NOT_CONFIGURED",
+                "recipient": to_email or None,
                 "subject": subject,
-                "message": "Email logged in sandbox. Set SMTP_PASSWORD in .env for live SMTP delivery."
+                "message": "Email was NOT sent. Configure SMTP_HOST, SMTP_USER, SMTP_PASSWORD and REVIEWER_EMAIL in .env."
             }
 
         try:

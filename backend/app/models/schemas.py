@@ -72,6 +72,7 @@ class TopicCandidate(BaseModel):
     selection_status: str = "PENDING"  # PENDING, SELECTED, REJECTED
     selected_by: Optional[str] = None
     selected_at: Optional[str] = None
+    is_mock: bool = True  # legacy generator only produces SAMPLE data (see docs/AUDIT.md)
 
 
 class ResearchSource(BaseModel):
@@ -85,6 +86,7 @@ class ResearchSource(BaseModel):
     relevant_passage: str
     credibility_notes: str
     license_or_usage: str = "Public reference"
+    is_mock: bool = True
 
 
 class Claim(BaseModel):
@@ -95,6 +97,7 @@ class Claim(BaseModel):
     supporting_source_ids: List[str]
     conflicting_evidence: Optional[str] = None
     reviewer_notes: Optional[str] = None
+    is_mock: bool = True
 
 
 class SceneNarration(BaseModel):
@@ -124,6 +127,7 @@ class ScriptVersion(BaseModel):
     is_locked: bool = False
     approved_by: Optional[str] = None
     approved_at: Optional[str] = None
+    is_mock: bool = True
 
 
 class PresenterLook(BaseModel):
@@ -160,19 +164,21 @@ class VideoPlan(BaseModel):
 
 
 class QCReport(BaseModel):
+    """Measured values are Optional: None means NOT MEASURED. Never default to a
+    passing number (pre-M1 code hardcoded -14.1 LUFS / 96.5 lip-sync)."""
     id: str
     video_render_id: str
-    file_exists: bool = True
-    file_playable: bool = True
-    duration_match: bool = True
-    stt_deviation_pct: float = 0.0
-    loudness_lufs: float = -14.1
-    clipping_detected: bool = False
-    lip_sync_match_score: float = 96.5
-    subtitles_aligned: bool = True
-    unsupported_claims_found: int = 0
-    black_frames_count: int = 0
-    overall_status: QCStatus = QCStatus.PASS
+    file_exists: bool = False
+    file_playable: Optional[bool] = None
+    duration_match: Optional[bool] = None
+    stt_deviation_pct: Optional[float] = None
+    loudness_lufs: Optional[float] = None
+    clipping_detected: Optional[bool] = None
+    lip_sync_match_score: Optional[float] = None
+    subtitles_aligned: Optional[bool] = None
+    unsupported_claims_found: Optional[int] = None
+    black_frames_count: Optional[int] = None
+    overall_status: QCStatus = QCStatus.BLOCKED
     details: List[Dict[str, Any]] = []
 
 
@@ -181,14 +187,14 @@ class VideoRender(BaseModel):
     project_id: str
     project_code: str
     script_version_id: str
-    output_path: str
-    file_hash: str
+    output_path: Optional[str] = None
+    file_hash: Optional[str] = None  # SHA-256 of actual file bytes; None if no file
     duration_sec: float
     resolution: str = "1920x1080"
     fps: int = 30
     qc_report: Optional[QCReport] = None
-    qc_status: QCStatus = QCStatus.PASS
-    is_mock: bool = False
+    qc_status: QCStatus = QCStatus.BLOCKED
+    is_mock: bool = True
     cost_usd: float = 0.0
 
 

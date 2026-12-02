@@ -127,9 +127,9 @@ class StudioOrchestrator:
     async def gate_calibration_review(
         self,
         decision: str,
-        lip_sync_rating: float = 96.5,
-        framing_ok: bool = True,
-        energy_ok: bool = True,
+        lip_sync_rating: str,
+        framing_ok: bool,
+        energy_ok: bool,
         notes: str = ""
     ) -> Dict[str, Any]:
         """Human Review: 1-time Avatar Calibration Check."""
@@ -183,6 +183,13 @@ class StudioOrchestrator:
 
     async def gate_3_final_approval(self, decision: str = "APPROVED", actor: str = "creator") -> Dict[str, Any]:
         """Human Gate 3: Final video preview, hash approval, packaging for YouTube."""
+        render = self.active_project.get("render") or {}
+        if decision == "APPROVED" and (render.get("is_mock", True) or render.get("qc_status") != QCStatus.PASS.value
+                                       or not render.get("file_hash")):
+            raise ValueError(
+                "Final approval refused: the render is simulated or has not passed QC on a real file. "
+                "Simulated output can never be approved for upload (docs/AUDIT.md)."
+            )
         if decision == "APPROVED":
             self.state_machine.transition(PipelineState.APPROVED_TO_PUBLISH, actor=actor)
 
@@ -214,17 +221,27 @@ class StudioOrchestrator:
             }
 
     async def delivery_service_upload(self, project_code: str, title: str) -> Dict[str, Any]:
-        """Uploads video to YouTube @SurendraDodda-r9y and archives to Google Drive."""
+        """Uploads the APPROVED render and archives it. Refuses simulated renders;
+        never marks a failed upload as PUBLISHED."""
+        render = self.active_project.get("render") or {}
+        if render.get("is_mock", True) or not render.get("output_path"):
+            raise ValueError("Upload refused: no real, approved render file exists for this project.")
         self.state_machine.transition(PipelineState.UPLOADING, actor="SYSTEM")
-        
-        # 1. Upload to YouTube channel @SurendraDodda-r9y
+
+        visibility = settings.DEFAULT_UPLOAD_VISIBILITY.value
+        if visibility == "public" and not settings.PUBLIC_PUBLISHING_ENABLED:
+            visibility = "private"
         yt_res = await self.youtube.upload_video(
-            video_path=f"/storage/renders/{project_code}.mp4",
+            video_path=render["output_path"],
             title=title,
             description="Telugu AI & Quantum Emerging Tech Guide",
             tags=["Telugu Tech", "Quantum Computing", "AI Agents"],
-            visibility=settings.DEFAULT_UPLOAD_VISIBILITY
+            visibility=visibility
         )
+        if not yt_res.get("success") or not yt_res.get("video_id"):
+            self.state_machine.transition(PipelineState.FAILED, actor="SYSTEM",
+                                          metadata={"reason": yt_res.get("status"), "error": yt_res.get("error")})
+            return {"youtube": yt_res, "drive": None, "url": None, "state": PipelineState.FAILED.value}
 
         self.state_machine.transition(PipelineState.PUBLISHED, actor="SYSTEM")
 
@@ -234,10 +251,10 @@ class StudioOrchestrator:
             project_code=project_code,
             video_metadata={
                 "title": title,
-                "channel_handle": settings.YOUTUBE_CHANNEL_HANDLE,
+                "channel_handle": settings.EXPECTED_CHANNEL_HANDLE,
                 "youtube_url": yt_res.get("url")
             },
-            qc_report={"status": "PASS", "loudness": "-14.1 LUFS"},
+            qc_report=render.get("qc_report") or {},
             subtitles={
                 "telugu": script_info.get("subtitles_telugu", ""),
                 "english": script_info.get("subtitles_english", "")
@@ -249,7 +266,7 @@ class StudioOrchestrator:
         return {
             "youtube": yt_res,
             "drive": drive_res,
-            "channel": settings.YOUTUBE_CHANNEL_HANDLE,
+            "channel": settings.EXPECTED_CHANNEL_HANDLE,
             "url": yt_res.get("url"),
             "visibility": yt_res.get("visibility")
         }

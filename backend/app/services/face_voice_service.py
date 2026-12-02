@@ -73,11 +73,14 @@ class FaceVoiceService:
             owner_name="Surendra Dodda",
             voice_profile_id="VOICE-SURENDRA-TELUGU-01",
             voice_name="Surendra Cloned Telugu Voice (Native Pace)",
-            consent_confirmed=True,
+            # Consent is never assumed. It must be recorded by the owner when
+            # authorized assets are uploaded (Milestone 4). Avatar mode is
+            # optional; faceless is the default production mode.
+            consent_confirmed=False,
             active_look_id="LOOK-1",
-            available_looks=looks,
-            calibration_status=CalibrationStatus.PASS,
-            calibration_notes="Passed initial lip-sync (96.5%), framing, and energy review."
+            available_looks=[l.model_copy(update={"is_approved": False}) for l in looks],
+            calibration_status=CalibrationStatus.PENDING,
+            calibration_notes="[SAMPLE] No authorized assets uploaded; no calibration sample rendered."
         )
 
         await repo.put("presenter_profile", profile.id, profile.model_dump())
@@ -86,7 +89,7 @@ class FaceVoiceService:
     async def run_calibration_check(
         self,
         decision: str,  # PASS or FAIL
-        lip_sync_rating: float,
+        lip_sync_rating: str,  # human observation, not a fabricated score
         framing_accurate: bool,
         energetic_appearance: bool,
         notes: str = ""
@@ -96,7 +99,7 @@ class FaceVoiceService:
         status = CalibrationStatus.PASS if (decision == "PASS" and framing_accurate and energetic_appearance) else CalibrationStatus.FAIL
         profile.calibration_status = status
         profile.calibration_notes = (
-            f"Review Decision: {decision}. Lip Sync: {lip_sync_rating}%. "
+            f"Review Decision: {decision}. Lip Sync: {lip_sync_rating}. "
             f"Framing: {'OK' if framing_accurate else 'Adjust'}. "
             f"Energy: {'Energetic' if energetic_appearance else 'Needs revision'}. Notes: {notes}"
         )

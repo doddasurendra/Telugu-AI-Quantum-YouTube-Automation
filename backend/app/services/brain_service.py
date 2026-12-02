@@ -56,7 +56,13 @@ class BrainService:
         )
 
     async def generate_daily_shortlist(self) -> List[TopicCandidate]:
-        """Generates exactly 3 distinct candidate topics across the 4 story types."""
+        """Returns 3 SAMPLE topics (is_mock=True) for UI testing.
+
+        Real discovery (search/news connectors + LLM ranking) is Milestone 2.
+        Pre-M1 this returned fabricated topics with invented URLs and
+        statistics presented as real; see docs/AUDIT.md."""
+        if not settings.ALLOW_SAMPLE_DATA:
+            raise RuntimeError("Topic discovery is NOT_IMPLEMENTED (Milestone 2) and ALLOW_SAMPLE_DATA is false.")
         today_str = datetime.now().strftime("%Y-%m-%d")
 
         candidate_1 = TopicCandidate(
@@ -65,11 +71,11 @@ class BrainService:
             pillar=ContentPillar.QUANTUM_COMPUTING,
             story_type=StoryType.FREE_TOOLS,
             title_telugu="క్వాంటమ్ అల్గారిథమ్స్ ఫ్రీగా నేర్చుకోవడానికి సరికొత్త ఓపెన్-సోర్స్ టూల్!",
-            title_english="New Free Open-Source Simulator for Quantum QAOA & QUBO Algorithms",
+            title_english="[SAMPLE] New Free Open-Source Simulator for Quantum QAOA & QUBO Algorithms",
             hook="మీ లాప్‌టాప్‌లోనే క్వాంటమ్ కంప్యూటింగ్ రన్ చేయొచ్చు, అదీ రూపాయి ఖర్చు లేకుండా!",
-            summary="IBM & Qiskit released a new browser-based visual quantum circuit builder with QAOA optimization templates suitable for students and engineers.",
-            trend_evidence="GitHub trending repo (+1,800 stars this week) & Quantum Open Source Foundation announcement.",
-            giveaway_resource="https://github.com/qiskit-community/qaoa-tutorial-guide",
+            summary="[SAMPLE DATA - fictional, for UI testing only] IBM & Qiskit released a new browser-based visual quantum circuit builder with QAOA optimization templates suitable for students and engineers.",
+            trend_evidence="[SAMPLE DATA - not a real signal]",
+            giveaway_resource="https://example.invalid/sample-resource-1",
             score=self.compute_score(
                 recency=95.0,
                 credibility=96.0,
@@ -79,8 +85,8 @@ class BrainService:
                 channel_fit=95.0
             ),
             source_urls=[
-                "https://research.ibm.com/blog/quantum-open-source-update",
-                "https://arxiv.org/abs/2403.01234"
+                "https://example.invalid/sample-source-1a",
+                "https://example.invalid/sample-source-1b"
             ],
             proposed_duration_sec=510,
             selection_status="PENDING"
@@ -92,11 +98,11 @@ class BrainService:
             pillar=ContentPillar.AI_AGENTS_LLM,
             story_type=StoryType.INDIA_JOBS,
             title_telugu="ఇండియాలో AI ఏజెంట్ల వల్ల ఐటీ ఉద్యోగాల మార్పులు – లేటెస్ట్ నాస్కామ్ రిపోర్ట్!",
-            title_english="How Autonomous AI Agents Are Transforming Indian Tech Jobs - NASSCOM Report",
+            title_english="[SAMPLE] How Autonomous AI Agents Are Transforming Indian Tech Jobs - NASSCOM Report",
             hook="కోడింగ్ మాత్రమే తెలిస్తే సరిపోదు! AI ఏజెంట్ ఆర్కిటెక్చర్ నేర్చుకుంటేనే వచ్చే 5 ఏళ్లలో ఉద్యోగ భద్రత!",
-            summary="Official NASSCOM & Tech Mahindra analysis with verifiable job statistics across Hyderabad and Bengaluru tech hubs.",
-            trend_evidence="Official NASSCOM Tech Hiring Report 2026 published yesterday with 24,000 surveyed engineers.",
-            giveaway_resource="https://notion.so/telugu-tech/AI-Agent-Developer-Roadmap-2026",
+            summary="[SAMPLE DATA - fictional, for UI testing only] NASSCOM & Tech Mahindra analysis with verifiable job statistics across Hyderabad and Bengaluru tech hubs.",
+            trend_evidence="[SAMPLE DATA - not a real report or statistic]",
+            giveaway_resource="https://example.invalid/sample-resource-2",
             score=self.compute_score(
                 recency=98.0,
                 credibility=94.0,
@@ -106,8 +112,8 @@ class BrainService:
                 channel_fit=92.0
             ),
             source_urls=[
-                "https://nasscom.in/knowledge-center/publications/future-tech-skills-2026",
-                "https://timesofindia.indiatimes.com/tech-news/ai-roles-growth-india"
+                "https://example.invalid/sample-source-2a",
+                "https://example.invalid/sample-source-2b"
             ],
             proposed_duration_sec=480,
             selection_status="PENDING"
@@ -119,11 +125,11 @@ class BrainService:
             pillar=ContentPillar.AI_QUANTUM_APPS,
             story_type=StoryType.TEAM_REPLACEMENT,
             title_telugu="ఒక్క AI + క్వాంటమ్ పైప్‌లైన్ 10 మంది చేసే నెట్‌వర్క్ ఆప్టిమైజేషన్ ఎలా చేసింది?",
-            title_english="Case Study: How AI + QUBO Quantum Pipeline Automated 5G Network Optimization",
+            title_english="[SAMPLE] Case Study: How AI + QUBO Quantum Pipeline Automated 5G Network Optimization",
             hook="గతంలో 2 వారాలు పట్టే 5G ట్రాఫిక్ రూటింగ్ సమస్యను... ఈ ఆర్కిటెక్చర్ 12 సెకన్లలో సాల్వ్ చేసింది!",
-            summary="Real-world case study of telecom network load-balancing using hybrid classical LLM prompt agents and quantum annealing.",
-            trend_evidence="IEEE Communications Magazine paper and Telecom infra benchmark presentation.",
-            giveaway_resource="https://github.com/telecom-quantum-ai/5g-qubo-optimizer",
+            summary="[SAMPLE DATA - fictional, for UI testing only] Case study of telecom network load-balancing using hybrid classical LLM prompt agents and quantum annealing.",
+            trend_evidence="[SAMPLE DATA - not a real paper]",
+            giveaway_resource="https://example.invalid/sample-resource-3",
             score=self.compute_score(
                 recency=90.0,
                 credibility=95.0,
@@ -133,8 +139,8 @@ class BrainService:
                 channel_fit=90.0
             ),
             source_urls=[
-                "https://ieeexplore.ieee.org/document/9876543",
-                "https://telecominfraproject.com/quantum-5g-case-study"
+                "https://example.invalid/sample-source-3a",
+                "https://example.invalid/sample-source-3b"
             ],
             proposed_duration_sec=540,
             selection_status="PENDING"
@@ -146,8 +152,8 @@ class BrainService:
 
         await repo.log_audit(
             actor="BRAIN_SERVICE",
-            action="GENERATE_DAILY_SHORTLIST",
-            details={"date": today_str, "count": len(shortlist)}
+            action="GENERATE_SAMPLE_SHORTLIST",
+            details={"date": today_str, "count": len(shortlist), "is_mock": True}
         )
         return shortlist
 

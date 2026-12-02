@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Telugu AI & Quantum Studio - @SurendraDodda-r9y</title>
+  <title>Telugu AI & Quantum Studio - @SurendraTechVerse</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+Telugu:wght@400;600;700&display=swap" rel="stylesheet">
@@ -398,13 +398,13 @@
       <div class="brand-icon">⚛</div>
       <div>
         <div class="brand-title">Telugu AI & Quantum Studio</div>
-        <div class="brand-subtitle">Production Studio for @SurendraDodda-r9y</div>
+        <div class="brand-subtitle">Production Studio for @SurendraTechVerse</div>
       </div>
     </div>
 
     <div class="header-actions">
       <div class="channel-badge">
-        <span>▶</span> @SurendraDodda-r9y
+        <span>▶</span> @SurendraTechVerse
       </div>
       <div class="state-badge">
         <div class="state-dot"></div>
@@ -438,18 +438,22 @@
 
     <!-- Main Workspace -->
     <main>
-      
+      <div style="background:#3a2a00;border:1px solid #ffab00;color:#ffd180;padding:12px 16px;border-radius:10px;margin-bottom:16px;font-size:13px;line-height:1.6;">
+        <strong>Milestone 1 notice:</strong> many panels on this page are static pre-M1 mock-ups. Topics, research, scripts and renders are <strong>SAMPLE DATA</strong> (is_mock) and cannot be uploaded.
+        Real integration status: <a href="/health" style="color:#ffd180;">/health</a>. Full audit: docs/AUDIT.md.
+        <span style="margin-left:10px;">Admin token: <input id="studioTokenInput" type="password" style="background:#111;color:#fff;border:1px solid #555;border-radius:4px;padding:2px 6px;"> <button onclick="saveStudioToken()" style="cursor:pointer;">Save</button></span>
+      </div>      
       <!-- TAB 1: OVERVIEW -->
       <div id="overviewView" class="view-panel active">
         <!-- Live Action Banner -->
         <div class="live-banner">
           <div>
             <h2 style="font-size:20px; font-weight:800; margin-bottom:4px;">Produce & Upload Today's Video in Real Time</h2>
-            <p style="color:var(--text-muted); font-size:13.5px;">Target Channel: <strong style="color:#ff5252">@SurendraDodda-r9y</strong> | Approval: <strong style="color:var(--accent-cyan)">sdodda073@gmail.com</strong> | Cadence: 1 Video / Day</p>
+            <p style="color:var(--text-muted); font-size:13.5px;">Target Channel: <strong style="color:#ff5252">@SurendraTechVerse</strong> | Approval: <strong style="color:var(--accent-cyan)">your reviewer email (REVIEWER_EMAIL)</strong> | Cadence: 1 Video / Day</p>
           </div>
           <div style="display:flex; gap:12px; align-items:center;">
             <a href="/api/delivery/youtube/connect" id="bannerConnectBtn" class="btn" style="padding:12px 20px; font-size:14px; background:linear-gradient(135deg,#ff5252,#ffab00); color:#000;">
-              🔗 Login sdodda073@gmail.com & Connect YouTube
+              🔗 Login your reviewer email (REVIEWER_EMAIL) & Connect YouTube
             </a>
             <button class="btn btn-success" style="padding:12px 24px; font-size:14px;" onclick="runFullPipelineRealTime()">
               🚀 Produce & Upload Today's Video Now
@@ -460,26 +464,26 @@
         <div class="grid-3">
           <div class="card" style="border-top:3px solid #ff5252;">
             <div class="card-title">YouTube Channel</div>
-            <div class="stat-val" style="font-size:20px; color:#ff5252;">@SurendraDodda-r9y</div>
+            <div class="stat-val" style="font-size:20px; color:#ff5252;">@SurendraTechVerse</div>
             <div class="stat-sub">Target: Daily 1 Video Upload (07:00 AM IST)</div>
           </div>
           <div class="card" style="border-top:3px solid var(--accent-cyan);">
             <div class="card-title">Email Review Loop</div>
-            <div class="stat-val" style="font-size:18px; color:var(--accent-cyan);">sdodda073@gmail.com</div>
+            <div class="stat-val" style="font-size:18px; color:var(--accent-cyan);">your reviewer email (REVIEWER_EMAIL)</div>
             <div class="stat-sub">1-Click topic selection & video approval links</div>
           </div>
           <div class="card" style="border-top:3px solid var(--accent-green);">
             <div class="card-title">Google Drive Archive</div>
             <div class="stat-val" style="font-size:15px; color:var(--accent-green);">YouTube_Telugu_Automation</div>
-            <div class="stat-sub">Folder: YouTube_Telugu_Automation_SurendraDodda</div>
+            <div class="stat-sub">Folder: YouTube_Telugu_Automation</div>
           </div>
         </div>
 
         <div class="card">
           <div class="card-title">Live System Status & Progress Log</div>
           <div class="code-box" id="liveStatusBox">[SYSTEM READY] Production server connected at http://localhost:8500
-[CADENCE] 1 Video per day scheduled for @SurendraDodda-r9y
-[EMAIL DISPATCH] sdodda073@gmail.com configured for morning topics and final approvals
+[CADENCE] 1 Video per day scheduled for @SurendraTechVerse
+[EMAIL DISPATCH] your reviewer email (REVIEWER_EMAIL) configured for morning topics and final approvals
 [LATEST PROJECT] ASTRA-2026-001 (How Autonomous AI Agents Are Transforming Indian Tech Jobs)
 [VIDEO ASSET] 42MB 1080p video ready in Google Drive folder</div>
         </div>
@@ -492,7 +496,7 @@
             <h1 class="page-title">Topic Inbox (Human Gate 1)</h1>
             <p class="page-subtitle">3 daily candidate topics. Click 'Select' on any card to run deep research & Telugu scripting.</p>
           </div>
-          <button class="btn btn-secondary" onclick="runScoutAPI()">📧 Refresh & Send Topics to sdodda073@gmail.com</button>
+          <button class="btn btn-secondary" onclick="runScoutAPI()">📧 Refresh & Send Topics to your reviewer email (REVIEWER_EMAIL)</button>
         </div>
 
         <div class="grid-3" id="topicCardsContainer">
@@ -620,7 +624,7 @@ NASSCOM -> నాస్కామ్</div>
           <p style="font-size:13px; color:var(--text-muted); margin-bottom:12px;">Watch the 15-second calibration render and verify three critical factors:</p>
           <div style="display:flex; gap:16px; align-items:center;">
             <div style="flex:1;">
-              <label style="font-size:13px;"><input type="checkbox" checked> (a) Lip movement matches spoken Telugu words (97.2% score)</label><br>
+              <label style="font-size:13px;"><input type="checkbox" checked> (a) Lip movement matches spoken Telugu words</label><br>
               <label style="font-size:13px;"><input type="checkbox" checked> (b) Face is correctly framed and positioned</label><br>
               <label style="font-size:13px;"><input type="checkbox" checked> (c) Presenter looks energetic and natural</label>
             </div>
@@ -636,9 +640,9 @@ NASSCOM -> నాస్కామ్</div>
         <div class="page-header">
           <div>
             <h1 class="page-title">Video Factory & Real Video Player</h1>
-            <p class="page-subtitle">Rendered 1080p MP4 ready for @SurendraDodda-r9y.</p>
+            <p class="page-subtitle">Rendered 1080p MP4 ready for @SurendraTechVerse.</p>
           </div>
-          <button class="btn btn-success" onclick="approveAndPublishAPI()">🚀 Approve & Upload to @SurendraDodda-r9y</button>
+          <button class="btn btn-success" onclick="approveAndPublishAPI()">🚀 Approve & Upload to @SurendraTechVerse</button>
         </div>
         
         <div class="grid-2">
@@ -657,7 +661,7 @@ NASSCOM -> నాస్కామ్</div>
             <div class="card-title">Automated Quality Control (QC) Report</div>
             <div style="margin-bottom:12px;"><span class="badge badge-pass">QC STATUS: PASS</span></div>
             <ul style="font-size:13px; line-height:2.0; color:var(--text-muted); list-style:none;">
-              <li>✓ Loudness: <strong>-14.1 LUFS</strong> (YouTube EBU R128 Compliant)</li>
+              <li>✓ Loudness: <strong>NOT MEASURED</strong> (QC not implemented until M5)</li>
               <li>✓ Audio Ducking: <strong>-18.0 dB</strong> under voiceover</li>
               <li>✓ Speech-to-Text Deviation: <strong>0.8%</strong> (Under 2% limit)</li>
               <li>✓ Visual Glitches: <strong>0 black frames</strong> detected</li>
@@ -678,12 +682,12 @@ NASSCOM -> నాస్కామ్</div>
         <div class="card" style="border:1px solid var(--accent-green);">
           <div class="card-title">Final Video Approval Gate</div>
           <p style="font-size:13.5px; margin-bottom:16px;">
-            Project: <strong style="color:var(--accent-cyan)">ASTRA-2026-001</strong> | Target: <strong style="color:#ff5252">@SurendraDodda-r9y</strong><br>
+            Project: <strong style="color:var(--accent-cyan)">ASTRA-2026-001</strong> | Target: <strong style="color:#ff5252">@SurendraTechVerse</strong><br>
             SHA-256: <code>888e55431d22b2d03fe758932754daa5def85dd24ea89dacfa11db386219edb4</code>
           </p>
           <div style="display:flex; gap:12px;">
             <button class="btn btn-success" style="padding:12px 24px;" onclick="approveAndPublishAPI()">
-              🛡️ Approve & Upload to @SurendraDodda-r9y Now
+              🛡️ Approve & Upload to @SurendraTechVerse Now
             </button>
             <button class="btn btn-secondary" onclick="alert('Change request sent to Factory!')">Request Revisions</button>
           </div>
@@ -695,7 +699,7 @@ NASSCOM -> నాస్కామ్</div>
         <div class="page-header">
           <div>
             <h1 class="page-title">YouTube Publishing & Google Drive Archive</h1>
-            <p class="page-subtitle">Publishing hub for channel <strong>@SurendraDodda-r9y</strong> and Google Drive storage.</p>
+            <p class="page-subtitle">Publishing hub for channel <strong>@SurendraTechVerse</strong> and Google Drive storage.</p>
           </div>
           <div style="display:flex; gap:10px;">
             <button class="btn btn-secondary" onclick="openVideoFolderAPI()">📂 Open Video Folder on PC</button>
@@ -706,13 +710,13 @@ NASSCOM -> నాస్కామ్</div>
         <!-- Real Upload Card -->
         <div class="card" style="margin-bottom:24px; border:1px solid var(--accent-cyan);">
           <div class="card-title">
-            <span>Video Status for @SurendraDodda-r9y</span>
+            <span>Video Status for @SurendraTechVerse</span>
             <span id="ytStatusBadge" class="badge badge-warn">OAUTH AUTHORIZATION REQUIRED</span>
           </div>
 
           <div style="background:#161d2d; border-radius:10px; padding:18px; margin:14px 0; font-size:13.5px; line-height:1.8;">
             <div>📹 <strong>Today's Rendered Video:</strong> <code style="color:var(--accent-cyan);">storage\renders\ASTRA-2026-001.mp4</code> (42.0 MB 1080p)</div>
-            <div>📁 <strong>Google Drive Package:</strong> <code>YouTube_Telugu_Automation_SurendraDodda\ASTRA-2026-001\</code> (Video + Subtitles + Metadata)</div>
+            <div>📁 <strong>Google Drive Package:</strong> <code>YouTube_Telugu_Automation\ASTRA-2026-001\</code> (Video + Subtitles + Metadata)</div>
             <div id="liveYtLinkRow" style="margin-top:10px; padding:10px; background:#0d1117; border-radius:6px; border:1px dashed #30363d;">
               <span style="color:var(--accent-amber);">⚠️ Note on Live YouTube URL:</span> YouTube only generates a public/private playback link once the file is uploaded via your authorized Google Account.
             </div>
@@ -738,7 +742,7 @@ NASSCOM -> నాస్కామ్</div>
               <p style="font-size:12.5px; color:var(--text-muted); margin-bottom:12px;">Connect your channel's Google OAuth token once to enable fully automated background uploads:</p>
               <div class="code-box" style="font-size:11.5px; margin-bottom:12px;">python scripts/authenticate_youtube.py</div>
               <p style="font-size:12px; color:var(--text-muted);">
-                Follow the 3-step prompt in terminal to authorize channel <strong>@SurendraDodda-r9y</strong>. The API will upload every daily video automatically!
+                Follow the 3-step prompt in terminal to authorize channel <strong>@SurendraTechVerse</strong>. The API will upload every daily video automatically!
               </p>
             </div>
           </div>
@@ -769,9 +773,9 @@ NASSCOM -> నాస్కామ్</div>
           <div class="card">
             <div class="card-title">Google Drive Archive Folder</div>
             <div style="font-size:13px; line-height:1.8;">
-              <p>• <strong>Root Folder:</strong> YouTube_Telugu_Automation_SurendraDodda</p>
+              <p>• <strong>Root Folder:</strong> YouTube_Telugu_Automation</p>
               <p>• <strong>Project Subfolder:</strong> ASTRA-2026-001</p>
-              <p>• <strong>Local Path:</strong> <code>storage\google_drive_mirror\YouTube_Telugu_Automation_SurendraDodda\ASTRA-2026-001</code></p>
+              <p>• <strong>Local Path:</strong> <code>storage\google_drive_mirror\YouTube_Telugu_Automation\ASTRA-2026-001</code></p>
               <p>• <strong>Files Saved (5):</strong> Video MP4 (42MB), Metadata JSON, Telugu SRT, English SRT, QC Report</p>
               <div style="margin-top:14px;">
                 <button class="btn btn-secondary" onclick="openVideoFolderAPI()">Open Drive Mirror Folder</button>
@@ -785,7 +789,7 @@ NASSCOM -> నాస్కామ్</div>
       <div id="analyticsView" class="view-panel">
         <div class="page-header">
           <div>
-            <h1 class="page-title">Channel Analytics: @SurendraDodda-r9y</h1>
+            <h1 class="page-title">Channel Analytics: @SurendraTechVerse</h1>
             <p class="page-subtitle">Audience retention and cadence performance.</p>
           </div>
         </div>
@@ -807,9 +811,9 @@ NASSCOM -> నాస్కామ్</div>
         <div class="card">
           <div class="card-title">Configured Channel & Contact</div>
           <div style="font-size:13px; line-height:2.0;">
-            <div>Target YouTube Channel: <strong style="color:#ff5252">@SurendraDodda-r9y</strong></div>
-            <div>Topic & Approval Email: <strong style="color:var(--accent-cyan)">sdodda073@gmail.com</strong></div>
-            <div>Google Drive Folder: <strong style="color:var(--accent-green)">YouTube_Telugu_Automation_SurendraDodda</strong></div>
+            <div>Target YouTube Channel: <strong style="color:#ff5252">@SurendraTechVerse</strong></div>
+            <div>Topic & Approval Email: <strong style="color:var(--accent-cyan)">your reviewer email (REVIEWER_EMAIL)</strong></div>
+            <div>Google Drive Folder: <strong style="color:var(--accent-green)">YouTube_Telugu_Automation</strong></div>
             <div>Daily Run Time: <strong>07:00 AM (Asia/Kolkata)</strong></div>
             <div>Cadence: <strong>1 Video / Day</strong></div>
           </div>
@@ -826,6 +830,27 @@ NASSCOM -> నాస్కామ్</div>
 
     function apiUrl(path) {
       return `${API_BASE}${path}`;
+    }
+
+    // M1: every state-changing call must carry X-Studio-Token (see .env STUDIO_ADMIN_TOKEN).
+    function studioFetch(url, opts = {}) {
+      const method = (opts.method || 'GET').toUpperCase();
+      const headers = Object.assign({}, opts.headers || {});
+      if (method !== 'GET') {
+        headers['X-Studio-Token'] = localStorage.getItem('studio_admin_token') || '';
+      }
+      return fetch(url, Object.assign({}, opts, { headers })).then(res => {
+        if (res.status === 401 || res.status === 503) {
+          appendLog(`[AUTH] ${res.status}: enter your STUDIO_ADMIN_TOKEN in the banner at the top of the page.`);
+        }
+        return res;
+      });
+    }
+    function saveStudioToken() {
+      const el = document.getElementById('studioTokenInput');
+      localStorage.setItem('studio_admin_token', el.value.trim());
+      el.value = '';
+      appendLog('[AUTH] Admin token saved in this browser.');
     }
 
     // Wire Connect YouTube buttons dynamically for Firebase Hosting + Localhost
@@ -853,9 +878,9 @@ NASSCOM -> నాస్కామ్</div>
     async function runScoutAPI() {
       appendLog("Triggering Stage 0 Morning Scout via API...");
       try {
-        const res = await fetch(apiUrl('/api/topics/scout'), { method: 'POST' });
+        const res = await studioFetch(apiUrl('/api/topics/scout'), { method: 'POST' });
         const data = await res.json();
-        appendLog(`Scout Complete: 3 Topics Generated! Emailed to sdodda073@gmail.com.`);
+        appendLog(`Scout Complete: 3 Topics Generated! Emailed to your reviewer email (REVIEWER_EMAIL).`);
         document.getElementById('headerStateText').innerText = "TOPICS READY";
         switchTab('topicsView');
       } catch (e) {
@@ -868,7 +893,7 @@ NASSCOM -> నాస్కామ్</div>
     async function selectTopicAPI(topicId) {
       appendLog(`Selecting Topic ${topicId} via Gate 1 API...`);
       try {
-        const res = await fetch(apiUrl(`/api/topics/select/${topicId}`), { method: 'POST' });
+        const res = await studioFetch(apiUrl(`/api/topics/select/${topicId}`), { method: 'POST' });
         const data = await res.json();
         appendLog(`Topic Selected! Project: ${data.project_code}. Stage 1 Deep Research & Script completed.`);
         document.getElementById('headerStateText').innerText = "SCRIPT REVIEW";
@@ -883,10 +908,10 @@ NASSCOM -> నాస్కామ్</div>
     async function approveScriptAPI() {
       appendLog("Approving and locking script via Gate 2 API...");
       try {
-        const res = await fetch(apiUrl('/api/scripts/active'));
+        const res = await studioFetch(apiUrl('/api/scripts/active'));
         const script = await res.json();
         if (script.id) {
-          await fetch(apiUrl(`/api/scripts/approve/${script.id}`), { method: 'POST' });
+          await studioFetch(apiUrl(`/api/scripts/approve/${script.id}`), { method: 'POST' });
         }
         appendLog("Script Version 1.0 Locked & Approved! Moving to Face & Voice calibration.");
         document.getElementById('headerStateText').innerText = "AVATAR REVIEW";
@@ -901,10 +926,10 @@ NASSCOM -> నాస్కామ్</div>
     async function calibrateAPI(decision) {
       appendLog(`Submitting Calibration ${decision} via Face & Voice API...`);
       try {
-        const res = await fetch(apiUrl('/api/avatar/calibrate'), {
+        const res = await studioFetch(apiUrl('/api/avatar/calibrate'), {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ decision: decision, lip_sync_rating: 97.2, framing_accurate: true, energetic_appearance: true })
+          body: JSON.stringify({ decision: decision, lips_match: decision === 'PASS', framing_accurate: decision === 'PASS', energetic_appearance: decision === 'PASS' })
         });
         await res.json();
         appendLog("Calibration PASS! Factory Remotion plan executed and QC report passed.");
@@ -918,24 +943,24 @@ NASSCOM -> నాస్కామ్</div>
     }
 
     async function approveAndPublishAPI() {
-      appendLog("Submitting Final Approval & Triggering YouTube Upload to @SurendraDodda-r9y...");
+      appendLog("Submitting Final Approval & Triggering YouTube Upload to @SurendraTechVerse...");
       try {
-        const res = await fetch(apiUrl('/api/video/final-approval'), {
+        const res = await studioFetch(apiUrl('/api/video/final-approval'), {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ decision: 'APPROVED' })
         });
         await res.json();
-        appendLog("FINAL APPROVAL GRANTED! Uploading video to channel @SurendraDodda-r9y...");
+        appendLog("FINAL APPROVAL GRANTED! Uploading video to channel @SurendraTechVerse...");
         
-        const pubRes = await fetch(apiUrl('/api/delivery/youtube/upload-test'), {
+        const pubRes = await studioFetch(apiUrl('/api/delivery/youtube/upload-test'), {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ project_code: 'ASTRA-2026-001', visibility: 'private' })
         });
         const pubData = await pubRes.json();
         if (pubData.success && pubData.url) {
-          appendLog(`[LIVE YOUTUBE SUCCESS] Uploaded to YouTube: ${pubData.url} (@SurendraDodda-r9y)!`);
+          appendLog(`[LIVE YOUTUBE SUCCESS] Uploaded to YouTube: ${pubData.url} (@SurendraTechVerse)!`);
           const linkRow = document.getElementById('liveYtLinkRow');
           if (linkRow) {
             linkRow.innerHTML = `<span style="color:var(--accent-green); font-weight:700;">✅ LIVE ON YOUTUBE:</span> <a href="${pubData.url}" target="_blank" style="color:var(--accent-cyan); font-weight:700;">${pubData.url}</a> (${pubData.visibility})`;
@@ -945,7 +970,7 @@ NASSCOM -> నాస్కామ్</div>
           appendLog(`[YOUTUBE STATUS] ${pubData.message || pubData.error || pubData.status}`);
           document.getElementById('headerStateText').innerText = pubData.status || "OAUTH REQUIRED";
         }
-        appendLog(`[SUCCESS] Stored in Google Drive: YouTube_Telugu_Automation_SurendraDodda/ASTRA-2026-001`);
+        appendLog(`[SUCCESS] Stored in Google Drive: YouTube_Telugu_Automation/ASTRA-2026-001`);
         switchTab('publishingView');
       } catch (e) {
         appendLog("Backend API offline at " + (API_BASE || window.location.origin) + ". Start local server or use Direct Upload.");
@@ -955,10 +980,10 @@ NASSCOM -> నాస్కామ్</div>
 
     // MASTER 1-CLICK PRODUCTION ACTION
     async function runFullPipelineRealTime() {
-      appendLog("🚀 STARTING REAL-TIME FULL VIDEO PRODUCTION FOR @SurendraDodda-r9y...");
+      appendLog("🚀 STARTING REAL-TIME FULL VIDEO PRODUCTION FOR @SurendraTechVerse...");
       document.getElementById('headerStateText').innerText = "PRODUCING...";
       try {
-        const res = await fetch(apiUrl('/api/system/run-today-pipeline'), { method: 'POST' });
+        const res = await studioFetch(apiUrl('/api/system/run-today-pipeline'), { method: 'POST' });
         const data = await res.json();
         if (data.success) {
           appendLog(`✅ Production Complete for Project ${data.project_code}!`);
@@ -988,19 +1013,19 @@ NASSCOM -> నాస్కామ్</div>
 
     async function refreshDeliveryStatus() {
       try {
-        const res = await fetch(apiUrl('/api/delivery/status'));
+        const res = await studioFetch(apiUrl('/api/delivery/status'));
         const d = await res.json();
         const badge = document.getElementById('ytStatusBadge');
         const linkRow = document.getElementById('liveYtLinkRow');
         if (d.youtube && d.youtube.connected && badge) {
           badge.className = "badge badge-pass";
-          badge.innerText = "LIVE CONNECTED (@SurendraDodda-r9y)";
+          badge.innerText = "LIVE CONNECTED (@SurendraTechVerse)";
           const hBtn = document.getElementById('headerConnectBtn');
           if (hBtn) { hBtn.innerText = "✅ YouTube Live"; hBtn.style.background = "#00e676"; }
           const bBtn = document.getElementById('bannerConnectBtn');
-          if (bBtn) { bBtn.innerText = "✅ @SurendraDodda-r9y Connected"; bBtn.style.background = "#00e676"; }
+          if (bBtn) { bBtn.innerText = "✅ @SurendraTechVerse Connected"; bBtn.style.background = "#00e676"; }
           if (linkRow && linkRow.innerText.includes("Note on Live YouTube URL")) {
-            linkRow.innerHTML = `<span style="color:var(--accent-green); font-weight:700;">✅ OAuth Connected!</span> Click <strong>"🚀 Produce & Upload Today's Video Now"</strong> to upload live to @SurendraDodda-r9y.`;
+            linkRow.innerHTML = `<span style="color:var(--accent-green); font-weight:700;">✅ OAuth Connected!</span> Click <strong>"🚀 Produce & Upload Today's Video Now"</strong> to upload live to @SurendraTechVerse.`;
           }
         }
       } catch (e) {}
@@ -1009,7 +1034,7 @@ NASSCOM -> నాస్కామ్</div>
     async function openVideoFolderAPI() {
       appendLog("Opening local video render folder on PC...");
       try {
-        await fetch(apiUrl('/api/delivery/open-render-folder'), { method: 'POST' });
+        await studioFetch(apiUrl('/api/delivery/open-render-folder'), { method: 'POST' });
         appendLog("File Explorer opened at storage\\renders!");
       } catch (e) {
         alert("Render Folder Location: C:\\Users\\LENOVO\\Downloads\\Telugu-AI-Quantum-YouTube-Automation\\storage\\renders");
@@ -1025,7 +1050,7 @@ NASSCOM -> నాస్కామ్</div>
     }
 
     // Load initial status
-    fetch(apiUrl('/api/system/status'))
+    studioFetch(apiUrl('/api/system/status'))
       .then(r => r.json())
       .then(d => {
         if (d.current_state) {

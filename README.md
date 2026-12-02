@@ -1,131 +1,69 @@
-# ⚛️ Telugu AI & Quantum YouTube Automation Studio
-**Production-Grade Daily Automated Content Engine for @SurendraDodda-r9y**
+# Telugu AI & Quantum YouTube Automation
 
-[![Python 3.12](https://img.shields.io/badge/python-3.12-blue.svg)](https://www.python.org/)
-[![FastAPI](https://img.shields.io/badge/FastAPI-0.110+-009688.svg)](https://fastapi.tiangolo.com)
-[![YouTube Channel](https://img.shields.io/badge/YouTube-@SurendraDodda--r9y-red.svg)](https://www.youtube.com/@SurendraDodda-r9y)
-[![Cadence](https://img.shields.io/badge/Cadence-1%20Video%20%2F%20Day-green.svg)]()
-[![Email Approval](https://img.shields.io/badge/Approvals-sdodda073%40gmail.com-blue.svg)]()
+Daily content studio for a Telugu AI / quantum-technology YouTube channel (target: **@SurendraTechVerse**, configurable). It discovers topics, researches and fact-checks them, writes Telugu narration with English on-screen text, produces faceless (default) or optional avatar videos, runs QC, waits for **your authenticated approval**, then uploads to the verified channel.
 
----
+> **Current status: Milestone 1 of 7 (foundation).** Topic discovery, research, scripting, rendering, QC and publishing are **not live yet**. Legacy screens and services produce clearly labelled **SAMPLE data** (`is_mock: true`) that can never be approved or uploaded. See [`docs/AUDIT.md`](docs/AUDIT.md) for the full audit and plan, and `GET /health` for the real status of every integration.
 
-## 🎯 Target Channel & Core Workflow
-Specifically configured for YouTube channel **[@SurendraDodda-r9y](https://www.youtube.com/@SurendraDodda-r9y)** with direct email review loops to **`sdodda073@gmail.com`**:
+## What works now (M1)
 
-1. **Every 1 Day (07:00 AM IST):** The system scouts trending AI & Quantum topics and emails **3 candidate topics** to `sdodda073@gmail.com`.
-2. **1-Click Topic Selection:** You pick any topic directly from your inbox via secure 1-click links (or the studio dashboard).
-3. **Automated Production:**
-   - Researches facts against primary papers (arXiv, IEEE, IBM Quantum) and logs atomic claims.
-   - Drafts spoken Telugu narration with English on-screen visual text.
-   - Generates the presenter scenes using your authorized avatar looks (Look 1 to 5) and cloned voice.
-   - Video Factory renders Remotion/FFmpeg scene pipeline with 34 visual parts and spring easing motion.
-   - Automated QC checks (-14.1 LUFS loudness, 0 black frames, STT transcript match).
-4. **Final Email Review & 1-Click Upload:**
-   - The final video preview, duration, SHA-256 hash, and QC report are emailed to `sdodda073@gmail.com`.
-   - Clicking **"APPROVE & UPLOAD TO YOUTUBE NOW"** immediately uploads the video to **`@SurendraDodda-r9y`** (in safe `private`/`unlisted` mode).
-5. **Google Drive Archiving:**
-   - Each approved package is automatically saved into your dedicated Google Drive folder:  
-     `YouTube_Telugu_Automation_SurendraDodda/{Project_Code}/`  
-     Contains: 1080p MP4 video, Telugu SRT, English SRT, thumbnail, metadata JSON, and QC report.
+- Typed, validated configuration (`backend/app/core/config.py`, `.env.example`)
+- Relational schema + Alembic migrations (`backend/app/db`, `backend/migrations`), applied automatically on startup
+- Per-project pipeline state machine (Part D5). Persisted and audited, with database-checked gates: script approval bound to its content hash, QC bound to the file hash, final approval bound to the render hash, mock output never passes, and a publish requires a real YouTube video id (`backend/app/core/pipeline.py`)
+- Signed, expiring, single-use approval-link tokens; admin token required on every state-changing API call; restricted CORS
+- Structured JSON logs with secret redaction
+- Honest `/health`: each integration reports `NOT_CONNECTED`, `CONFIGURED_UNVERIFIED` or `NOT_IMPLEMENTED`
+- YouTube OAuth that saves the token **only** if the connected channel matches `EXPECTED_CHANNEL_HANDLE`
 
----
+## Setup (fresh clone, Windows PowerShell)
 
-## 🏗️ Architecture & Approval Gates
-
-```mermaid
-stateDiagram-v2
-    [*] --> PENDING_RESEARCH
-    PENDING_RESEARCH --> TOPICS_READY: Stage 0 Morning Scout
-    TOPICS_READY --> TOPIC_SELECTED: Email Pick (sdodda073@gmail.com)
-    TOPIC_SELECTED --> SCRIPT_DRAFT: Stage 1 Deep Research
-    SCRIPT_DRAFT --> SCRIPT_REVIEW: Stage 2 Draft Script
-    SCRIPT_REVIEW --> SCRIPT_APPROVED: Gate 2 Script Lock & Version
-    SCRIPT_APPROVED --> AVATAR_RENDERING: Job 2 Presenter Setup
-    AVATAR_RENDERING --> AVATAR_REVIEW: Calibration Sample Check
-    AVATAR_REVIEW --> VIDEO_RENDERING: Slide 7 Calibration PASS
-    VIDEO_RENDERING --> QC_PASSED: Automated QC Check
-    VIDEO_RENDERING --> QC_BLOCKED: QC Failure Detected
-    QC_BLOCKED --> VIDEO_RENDERING: Re-render Fix
-    QC_PASSED --> FINAL_REVIEW: Review Email Sent to sdodda073@gmail.com
-    FINAL_REVIEW --> APPROVED_TO_PUBLISH: 1-Click Email Approval
-    APPROVED_TO_PUBLISH --> UPLOADING: Resumable Upload (@SurendraDodda-r9y)
-    UPLOADING --> PUBLISHED: YouTube Upload Complete
-    PUBLISHED --> ARCHIVED: Saved to Google Drive Folder
-    ARCHIVED --> [*]
-```
-
----
-
-## 📂 Repository Structure
-
-```
-Telugu-AI-Quantum-YouTube-Automation/
-├── backend/
-│   ├── app/
-│   │   ├── adapters/        # YouTube API v3 (@SurendraDodda-r9y), Avatar, LLM, Storage
-│   │   ├── api/             # Topic, Script, Video, Email Actions, Publishing routes
-│   │   ├── core/            # Config, 17-State Machine, SQLite/DB repository
-│   │   ├── models/          # Schemas (Topic, Claim, Script, QCReport, LeadRecord)
-│   │   └── services/        # Brain, Research, Script, FaceVoice, Factory, Delivery, Email, Drive, Scheduler
-│   ├── tests/               # Pytest suite (12 tests, 100% passing)
-│   └── requirements.txt
-├── frontend/
-│   ├── dashboard.html       # Zero-dependency complete 10-tab interactive studio
-│   ├── package.json         # React / Vite project configuration
-│   └── src/                 # React UI source
-├── scripts/
-│   └── authenticate_youtube.py # Guided OAuth2 script for @SurendraDodda-r9y
-├── video_factory/
-│   ├── components/          # 34 Reusable visual components manifest
-│   ├── render_engine/       # Plan executor & motion rules
-│   └── sample_plans/        # ASTRA sample 15-second plan file
-├── skills/                  # Claude Code skill instruction files
-│   ├── research_helper.md
-│   ├── telugu_script_writer.md
-│   ├── qc_checker.md
-│   └── publishing_packager.md
-├── docs/
-│   ├── ARCHITECTURE.md
-│   ├── SOURCE_INVENTORY.md   # Complete verbatim prompt & 20-slide inventory
-│   ├── TRACEABILITY_MATRIX.md# Full requirement-to-code traceability
-│   ├── OPERATIONS_GUIDE.md
-│   └── COST_ESTIMATES.md
-├── .env.example
-├── .gitignore
-└── README.md
-```
-
----
-
-## ⚡ Quick Start & Verification
-
-### 1. Run Automated Test Suite
-```bash
+```powershell
 cd Telugu-AI-Quantum-YouTube-Automation
+python -m pip install -r backend/requirements.txt
+Copy-Item .env.example .env
+# Generate two secrets and paste them into .env as APP_SECRET_KEY and STUDIO_ADMIN_TOKEN:
+python -c "import secrets; print(secrets.token_urlsafe(48))"
+python -c "import secrets; print(secrets.token_urlsafe(48))"
+```
+
+Run the tests:
+
+```powershell
 $env:PYTHONPATH = "."
-python -m pytest backend/tests -v
+python -m pytest backend/tests -q
 ```
-All 12 unit and integration tests execute and pass:
-- ✅ `test_action_token_generation_and_verification`: Secure 1-click email action tokens.
-- ✅ `test_send_daily_topics_email_dispatch`: Delivery to `sdodda073@gmail.com`.
-- ✅ `test_send_final_video_approval_email`: Review link and YouTube upload trigger.
-- ✅ `test_drive_archive_package`: Folder creation and multi-asset archiving.
-- ✅ `test_full_automation_e2e_pipeline`: Full end-to-end cycle targeting `@SurendraDodda-r9y`.
-- ✅ `test_sample_plan_execution`: Remotion plan parsing, pacing, and 64-char SHA-256 hash.
-- ✅ `test_topic_scoring_formula`: Verified 6-factor mathematical scoring weights.
 
-### 2. Connect Your YouTube Channel (@SurendraDodda-r9y)
-Run the guided OAuth2 helper:
-```bash
-python scripts/authenticate_youtube.py
+Start the API (binds to localhost only):
+
+```powershell
+python -m uvicorn backend.app.main:app --host 127.0.0.1 --port 8500
 ```
-Add the generated `YOUTUBE_CLIENT_ID`, `YOUTUBE_CLIENT_SECRET`, and `YOUTUBE_REFRESH_TOKEN` to your `.env` file.
 
-### 3. Start the Backend API
-```bash
-python -m uvicorn backend.app.main:app --host 0.0.0.0 --port 8000 --reload
+Then:
+- `http://localhost:8500/health`: real integration status
+- `http://localhost:8500/docs`: API docs
+- `http://localhost:8500/`: dashboard. Paste your `STUDIO_ADMIN_TOKEN` into the banner. Most panels are still pre-M1 mock-ups.
+
+Database migrations can also be applied manually: `python -m alembic upgrade head`.
+
+## Connecting YouTube (when ready for M6)
+
+1. In Google Cloud Console, create an OAuth client (type "Web application") with redirect URI `http://localhost:8500/api/delivery/youtube/callback`, and enable *YouTube Data API v3*.
+2. Put `YOUTUBE_CLIENT_ID` / `YOUTUBE_CLIENT_SECRET` in `.env`.
+3. Open `http://localhost:8500/api/delivery/youtube/connect` and sign in with the account that owns @SurendraTechVerse (choose the Brand Account if asked). If the connected channel's handle does not match, the token is **not** saved.
+
+Public publishing stays disabled (`PUBLIC_PUBLISHING_ENABLED=false`) until a private/unlisted test upload and the approval flow have passed.
+
+## Layout
+
 ```
-Interactive API docs at: `http://localhost:8000/docs`
-
-### 4. Open the Studio Dashboard
-Simply double-click or open `frontend/dashboard.html` in your web browser!
+backend/app/core/      config, security, logging, health, pipeline (D5 state machine), legacy state_machine
+backend/app/db/        SQLAlchemy models + session/migration helpers
+backend/migrations/    Alembic migrations
+backend/app/services/  legacy BRAIN/FACTORY/DELIVERY services (sample data, to be replaced by D3 agents)
+backend/app/adapters/  provider adapters (YouTube, LLM, avatar, storage)
+backend/tests/         49 tests
+frontend/dashboard.html
+video_factory/         plan schema, sample plan, component list, motion rules
+skills/                editorial / research / QC instruction files
+docs/                  AUDIT.md, TRACEABILITY_MATRIX.md, ARCHITECTURE, OPERATIONS, COSTS
+```
