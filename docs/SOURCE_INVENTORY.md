@@ -2,6 +2,8 @@
 **Telugu AI & Quantum YouTube Automation System**
 *Specification Version 1.0 | Date: 30 November 2026*
 
+> ⚠️ **UNVERIFIED (flagged at Milestone 1, 2 Dec 2026).** This file says it transcribes the 20-slide deck (`YouTube_Automation_Complete_20_Slides.pptx`) and the architecture screenshots verbatim. Neither source is in the repository, so that claim **cannot be checked**. Until the originals are added to `docs/sources/`, the Part B10 slide-checklist text in the master prompt is the authoritative slide source. Treat anything below that is not in the prompt text as unverified. See `docs/AUDIT.md` §8.
+
 ---
 
 ## 1. Document Overview

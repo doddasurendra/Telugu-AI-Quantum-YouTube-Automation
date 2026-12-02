@@ -1,6 +1,6 @@
 """YouTube Data API v3 Adapter
 
-Handles OAuth 2.0 authorization for channel @SurendraDodda-r9y,
+Handles OAuth 2.0 authorization for channel the expected channel,
 resumable uploads via googleapiclient, metadata packaging, thumbnail setting,
 and status verification.
 Dynamically reloads .env credentials so newly authorized tokens take effect immediately.
@@ -19,7 +19,7 @@ ENV_PATH = ROOT_DIR / ".env"
 
 
 class YouTubeAdapter:
-    """Provider-independent adapter for YouTube Data API v3 targeting @SurendraDodda-r9y."""
+    """Provider-independent adapter for YouTube Data API v3 targeting the expected channel."""
 
     def __init__(self):
         self.channel_handle = settings.EXPECTED_CHANNEL_HANDLE
@@ -62,7 +62,7 @@ class YouTubeAdapter:
         visibility: str = "private",
         thumbnail_path: Optional[str] = None
     ) -> Dict[str, Any]:
-        """Uploads video to @SurendraDodda-r9y channel using official resumable protocol."""
+        """Uploads video to the expected channel channel using official resumable protocol."""
         self._load_credentials()
 
         # Resolve absolute video path
@@ -94,6 +94,19 @@ class YouTubeAdapter:
                     f"Video rendered successfully at '{resolved_video}'. "
                     f"Complete Google OAuth sign-in to enable live uploads to {self.channel_handle}."
                 )
+            }
+
+        # Single choke point (Part D1): never upload unless OAuth verified the
+        # connected channel against EXPECTED_CHANNEL_HANDLE.
+        if not self.verified_channel_id:
+            return {
+                "success": False,
+                "is_mock": False,
+                "channel_handle": self.channel_handle,
+                "video_id": None,
+                "url": None,
+                "status": "CHANNEL_NOT_VERIFIED",
+                "error": f"No channel verified as {self.channel_handle}; reconnect via /api/delivery/youtube/connect.",
             }
 
         if not os.path.exists(resolved_video):

@@ -1,7 +1,7 @@
 """Delivery & YouTube Publishing API Routes
 
 Built-in 1-click Google OAuth2 connection flow directly on FastAPI (port 8500):
-- GET /api/delivery/youtube/connect  -> Redirects to Google OAuth with account picker + login_hint=sdodda073@gmail.com
+- GET /api/delivery/youtube/connect  -> Redirects to Google OAuth with account picker + no login_hint
 - GET /api/delivery/youtube/callback -> Exchanges code for permanent YOUTUBE_REFRESH_TOKEN, saves to .env, redirects to Dashboard
 """
 
@@ -44,7 +44,7 @@ _oauth_state = {
 
 @router.get("/youtube/connect")
 async def connect_youtube_oauth():
-    """Redirects browser to Google OAuth consent screen with account chooser for sdodda073@gmail.com."""
+    """Redirects browser to Google OAuth consent screen with account chooser for the configured reviewer email."""
     env_vals = dotenv_values(ENV_PATH) if ENV_PATH.exists() else {}
     client_id = (env_vals.get("YOUTUBE_CLIENT_ID") or settings.YOUTUBE_CLIENT_ID or "").strip()
     client_secret = (env_vals.get("YOUTUBE_CLIENT_SECRET") or settings.YOUTUBE_CLIENT_SECRET.get_secret_value() or "").strip()

@@ -6,7 +6,7 @@ Coordinates the 4 Connected Jobs:
   Job 3: FACTORY
   Job 4: DELIVERY
 Coupled with the 17-state deterministic state machine, email notifications
-to sdodda073@gmail.com, and publishing to YouTube @SurendraDodda-r9y.
+to the configured reviewer email, and publishing to YouTube the expected channel.
 """
 
 from typing import Dict, Any, Optional
@@ -45,7 +45,7 @@ class StudioOrchestrator:
         topics = await self.brain.generate_daily_shortlist()
         self.state_machine.transition(PipelineState.TOPICS_READY, actor="BRAIN_SERVICE")
         
-        # Dispatch 3 candidate topics to sdodda073@gmail.com
+        # Dispatch 3 candidate topics to the configured reviewer email
         topics_data = [t.model_dump() for t in topics]
         email_res = await email_service.send_daily_topics_email(topics_data)
 
@@ -161,7 +161,7 @@ class StudioOrchestrator:
                 self.state_machine.transition(PipelineState.QC_PASSED, actor="QC_SERVICE")
                 self.state_machine.transition(PipelineState.FINAL_REVIEW, actor="SYSTEM")
 
-                # Dispatch Final Approval Email to sdodda073@gmail.com
+                # Dispatch Final Approval Email to the configured reviewer email
                 topic_info = self.active_project.get("topic", {})
                 await email_service.send_final_video_approval_email(
                     project_code=self.active_project.get("project_code", "ASTRA-001"),

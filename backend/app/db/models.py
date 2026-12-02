@@ -150,6 +150,9 @@ class VideoRender(Base):
     render_version: Mapped[int] = mapped_column(Integer, default=1)
     output_path: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
     file_sha256: Mapped[Optional[str]] = mapped_column(String(64), nullable=True)  # hash of actual file bytes
+    # Final approval binds to video + metadata + thumbnail (Gate 3 / D4).
+    metadata_version: Mapped[Optional[str]] = mapped_column(String(64), nullable=True)
+    thumbnail_sha256: Mapped[Optional[str]] = mapped_column(String(64), nullable=True)
     duration_sec: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
     resolution: Mapped[Optional[str]] = mapped_column(String(16), nullable=True)
     aspect_ratio: Mapped[str] = mapped_column(String(8), default="16:9")

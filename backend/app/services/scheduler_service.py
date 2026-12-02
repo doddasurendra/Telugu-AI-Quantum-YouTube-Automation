@@ -1,13 +1,13 @@
 """Daily Production Scheduler Service
 
-Enforces a 1-video-per-day production cadence for channel @SurendraDodda-r9y:
+Enforces a 1-video-per-day production cadence for channel the expected channel:
 1. Runs daily morning scout at 07:00 AM IST.
-2. Dispatches 3 candidate topics to sdodda073@gmail.com.
+2. Dispatches 3 candidate topics to the configured reviewer email.
 3. Upon email topic selection: Deep research & Telugu script drafting.
 4. Renders talking head + 34 visual parts Remotion/FFmpeg factory video.
 5. Runs automated QC (loudness, lip-sync, assertions).
-6. Dispatches final review email to sdodda073@gmail.com with 1-click approval.
-7. Upon approval: Uploads to YouTube @SurendraDodda-r9y and archives in Google Drive.
+6. Dispatches final review email to the configured reviewer email with 1-click approval.
+7. Upon approval: Uploads to YouTube the expected channel and archives in Google Drive.
 """
 
 from typing import Dict, Any, Optional
@@ -44,10 +44,10 @@ class DailySchedulerService:
         }
 
     async def execute_morning_cycle(self) -> Dict[str, Any]:
-        """Executes the daily morning run: scouts topics and emails sdodda073@gmail.com."""
+        """Executes the daily morning run: scouts topics and emails the configured reviewer email."""
         logger.info(f"Starting daily production cycle for {self.channel_handle}")
         
-        # 1. Scout 3 topics & email to sdodda073@gmail.com
+        # 1. Scout 3 topics & email to the configured reviewer email
         scout_res = await orchestrator.run_stage_0_scout()
         
         await repo.log_audit(

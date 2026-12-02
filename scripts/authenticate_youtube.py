@@ -1,4 +1,4 @@
-"""YouTube OAuth2 Authentication Helper for Channel @SurendraDodda-r9y
+"""YouTube OAuth2 Authentication Helper for Channel the expected channel
 
 Resilient loopback OAuth 2.0 flow on localhost:8899:
 - Ignores /favicon.ico and stale browser requests (fixes MismatchingStateError)
@@ -31,7 +31,7 @@ SCOPES = [
 
 def print_setup_guide():
     print("=" * 70)
-    print("  YouTube OAuth 2.0 Setup for Channel: @SurendraDodda-r9y")
+    print("  YouTube OAuth 2.0 Setup for Channel: the expected channel")
     print("=" * 70)
     print("\n1. Add YOUTUBE_CLIENT_ID and YOUTUBE_CLIENT_SECRET to .env")
     print("2. Run: python scripts/authenticate_youtube.py --authorize")
@@ -112,7 +112,7 @@ def authorize(port: int = 8080):
             <body style="background:#0a0d14;color:#f0f4f8;font-family:sans-serif;display:flex;justify-content:center;align-items:center;height:100vh;margin:0;">
               <div style="background:#121722;border:1px solid #00e676;border-radius:14px;padding:32px;text-align:center;max-width:480px;">
                 <h2 style="color:#00e676;margin-top:0;">YouTube Connected Successfully!</h2>
-                <p style="color:#8a99ad;">Channel <strong>@SurendraDodda-r9y</strong> is now authorized for automatic daily uploads.</p>
+                <p style="color:#8a99ad;">Channel <strong>the expected channel</strong> is now authorized for automatic daily uploads.</p>
                 <p style="font-size:13px;">Redirecting you back to your Studio Dashboard...</p>
                 <a href="http://localhost:8500/" style="display:inline-block;margin-top:12px;background:#00f2fe;color:#000;padding:10px 20px;border-radius:8px;text-decoration:none;font-weight:bold;">Open Dashboard Now</a>
               </div>
@@ -191,7 +191,7 @@ def authorize(port: int = 8080):
         items = ch_resp.json().get("items", [])
         if items:
             ch = items[0]["snippet"]
-            print(f"[VERIFIED] Connected Channel: {ch.get('title')} ({ch.get('customUrl', '@SurendraDodda-r9y')})")
+            print(f"[VERIFIED] Connected Channel: {ch.get('title')} ({ch.get('customUrl', '(no handle)')})")
     except Exception as e:
         print(f"[INFO] Token saved; channel lookup note: {e}")
 

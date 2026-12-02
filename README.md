@@ -61,7 +61,7 @@ backend/app/db/        SQLAlchemy models + session/migration helpers
 backend/migrations/    Alembic migrations
 backend/app/services/  legacy BRAIN/FACTORY/DELIVERY services (sample data, to be replaced by D3 agents)
 backend/app/adapters/  provider adapters (YouTube, LLM, avatar, storage)
-backend/tests/         49 tests
+backend/tests/         57 tests
 frontend/dashboard.html
 video_factory/         plan schema, sample plan, component list, motion rules
 skills/                editorial / research / QC instruction files

@@ -1,6 +1,6 @@
 """Google Drive Video Archiver Service
 
-Creates dedicated Google Drive folder 'YouTube_Telugu_Automation_SurendraDodda'
+Creates dedicated Google Drive folder 'YouTube_Telugu_Automation'
 and archives each approved video package under its project short code (e.g., ASTRA-2026-001)
 with video MP4, subtitles, thumbnail, metadata, and QC report.
 """

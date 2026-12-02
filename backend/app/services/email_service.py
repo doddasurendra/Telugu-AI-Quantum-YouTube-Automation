@@ -1,8 +1,8 @@
 """Email Notification & 1-Click Approval Service
 
 Sends:
-1. Daily morning 3-topic shortlist to sdodda073@gmail.com with one-click selection buttons.
-2. Final video render approval email with preview, QC report, and one-click 'Approve & Upload to YouTube (@SurendraDodda-r9y)' action.
+1. Daily morning 3-topic shortlist to the configured reviewer email with one-click selection buttons.
+2. Final video render approval email with preview, QC report, and one-click 'Approve & Upload to YouTube (the expected channel)' action.
 3. Upload confirmation with YouTube and Google Drive links.
 """
 
@@ -19,7 +19,7 @@ logger = logging.getLogger(__name__)
 
 
 class EmailService:
-    """Manages email dispatch to sdodda073@gmail.com with secure approval tokens."""
+    """Manages email dispatch to the configured reviewer email with secure approval tokens."""
 
     def __init__(self):
         self.recipient_email = settings.REVIEWER_EMAIL
@@ -51,7 +51,7 @@ class EmailService:
             return False
 
     async def send_daily_topics_email(self, topics: List[Dict[str, Any]]) -> Dict[str, Any]:
-        """Sends daily 3-topic shortlist to sdodda073@gmail.com."""
+        """Sends daily 3-topic shortlist to the configured reviewer email."""
         subject = f"⚛️ [Daily Topics] 3 Emerging AI & Quantum Topics for Channel {self.channel_handle}"
         
         cards_html = ""
@@ -122,7 +122,7 @@ class EmailService:
         qc_status: str,
         preview_url: str
     ) -> Dict[str, Any]:
-        """Sends final video review email to sdodda073@gmail.com with one-click approve & upload button."""
+        """Sends final video review email to the configured reviewer email with one-click approve & upload button."""
         subject = f"🎬 [APPROVAL REQUIRED] Video Ready for {self.channel_handle} ({project_code})"
         
         # Approval token is bound to the exact file hash being reviewed.

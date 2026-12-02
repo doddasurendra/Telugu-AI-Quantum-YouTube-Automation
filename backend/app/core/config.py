@@ -70,6 +70,9 @@ class Settings(BaseSettings):
     SMTP_PASSWORD: SecretStr = SecretStr("")
     WHATSAPP_CLOUD_API_TOKEN: SecretStr = SecretStr("")
     WHATSAPP_PHONE_NUMBER_ID: str = ""
+    # D4: the review package must be delivered on ALL of these before the
+    # project may wait for human approval. Spec default: both.
+    REVIEW_NOTIFICATION_CHANNELS: List[str] = Field(default_factory=lambda: ["EMAIL", "WHATSAPP"])
 
     # --- Schedule (Asia/Kolkata, editable) ---------------------------------
     TIMEZONE: str = "Asia/Kolkata"

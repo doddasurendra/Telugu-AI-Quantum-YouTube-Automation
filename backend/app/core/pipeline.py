@@ -25,9 +25,15 @@ from typing import Callable, Dict, Optional, Set
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from backend.app.core.config import settings
 from backend.app.db.models import (
-    Approval, AuditLog, Project, PublishRecord, QCReport, ScriptVersion, StateTransition, VideoRender,
+    Approval, AuditLog, Claim, Notification, Project, PublishRecord, QCReport, ScriptVersion,
+    StateTransition, VideoRender,
 )
+
+# Claim statuses that may appear in a script. PARTIALLY_SUPPORTED additionally
+# needs reviewer notes (the caveat). Everything else blocks the script.
+ALLOWED_CLAIM_STATUSES = {"VERIFIED", "OPINION_ANALYSIS", "PARTIALLY_SUPPORTED"}
 
 
 class S(str, Enum):
@@ -120,12 +126,58 @@ def _latest_render(db: Session, project_id: str) -> Optional[VideoRender]:
 
 
 def _valid_approval(db: Session, project_id: str, stage: str, version: str) -> Optional[Approval]:
-    latest = db.scalars(select(Approval).where(Approval.project_id == project_id, Approval.stage == stage,
-                                               Approval.invalidated.is_(False))
-                        .order_by(Approval.created_at.desc())).first()
+    rows = db.scalars(select(Approval).where(Approval.project_id == project_id, Approval.stage == stage,
+                                             Approval.invalidated.is_(False))
+                      .order_by(Approval.created_at.desc())).all()
+    same_version = {a.decision for a in rows if a.object_version == version}
+    if "APPROVE" in same_version and len(same_version) > 1:
+        # D4: conflicting decisions (e.g. APPROVE by email, REJECT by WhatsApp) pause for the owner.
+        raise GateError("Conflicting reviewer decisions for this version; the owner must resolve them")
+    latest = rows[0] if rows else None
     if latest and latest.decision == "APPROVE" and latest.object_version == version:
         return latest
     return None
+
+
+def final_review_version(r: VideoRender) -> str:
+    """The exact thing a reviewer approves: video bytes + metadata + thumbnail."""
+    if not (r.file_sha256 and r.metadata_version and r.thumbnail_sha256):
+        raise GateError("Render lacks file hash, metadata version or thumbnail hash; cannot be reviewed")
+    return f"{r.file_sha256}:{r.metadata_version}:{r.thumbnail_sha256}"
+
+
+def _guard_fact_checked(db: Session, p: Project) -> None:
+    claims = db.scalars(select(Claim).where(Claim.project_id == p.id)).all()
+    if not claims:
+        raise GateError("No claim ledger for this project; fact-check has not run")
+    bad = [c.id for c in claims if c.status not in ALLOWED_CLAIM_STATUSES
+           or (c.status == "PARTIALLY_SUPPORTED" and not (c.reviewer_notes or "").strip())]
+    if bad:
+        raise GateError(f"{len(bad)} claim(s) unverified/disputed/rejected or partially supported without caveat")
+
+
+def _guard_review_delivered(db: Session, p: Project) -> None:
+    r = _render_for_review(db, p)
+    version = final_review_version(r)
+    delivered = {n.channel for n in db.scalars(select(Notification).where(
+        Notification.project_id == p.id, Notification.kind == "FINAL_REVIEW",
+        Notification.object_version == version, Notification.status.in_(("SENT", "DELIVERED")))).all()}
+    missing = [c for c in settings.REVIEW_NOTIFICATION_CHANNELS if c not in delivered]
+    if missing:
+        raise GateError(f"Review package not delivered via {missing} for the current version")
+
+
+def _guard_channel_reverified(db: Session, p: Project) -> None:
+    _guard_final_approval(db, p)
+    approved_at = db.scalars(select(StateTransition.created_at).where(
+        StateTransition.project_id == p.id, StateTransition.to_state == S.HUMAN_APPROVED.value)
+        .order_by(StateTransition.created_at.desc())).first()
+    check = db.scalars(select(AuditLog).where(AuditLog.object_id == p.id, AuditLog.action == "CHANNEL_REVERIFIED")
+                       .order_by(AuditLog.ts.desc())).first()
+    if check is None or (approved_at and check.ts < approved_at):
+        raise GateError("Target channel has not been re-verified since approval")
+    if (check.details or {}).get("handle", "").lower() != settings.EXPECTED_CHANNEL_HANDLE.lower():
+        raise GateError("Re-verified channel does not match EXPECTED_CHANNEL_HANDLE")
 
 
 def _guard_script_approved(db: Session, p: Project) -> None:
@@ -177,8 +229,8 @@ def _guard_final_approval(db: Session, p: Project) -> None:
         raise GateError("Mock/sample projects can never be approved for upload")
     _guard_qc_passed(db, p)
     r = _latest_render(db, p.id)
-    if not _valid_approval(db, p.id, "FINAL_VIDEO", r.file_sha256):
-        raise GateError("No valid human APPROVE bound to the latest render hash")
+    if not _valid_approval(db, p.id, "FINAL_VIDEO", final_review_version(r)):
+        raise GateError("No valid human APPROVE bound to the latest render hash + metadata + thumbnail")
 
 
 def _guard_published(db: Session, p: Project) -> None:
@@ -190,14 +242,19 @@ def _guard_published(db: Session, p: Project) -> None:
 
 
 GUARDS: Dict[S, Callable[[Session, Project], None]] = {
+    S.SCRIPT_DRAFT_READY: _guard_fact_checked,
     S.SCRIPT_APPROVED: _guard_script_approved,
     S.AVATAR_RENDERING: _guard_avatar_mode,
     S.VIDEO_PRODUCTION_IN_PROGRESS: _guard_mode_faceless_or_avatar_passed,
     S.VIDEO_READY_FOR_HUMAN_REVIEW: _guard_qc_passed,
+    S.WAITING_FOR_EMAIL_WHATSAPP_APPROVAL: _guard_review_delivered,
     S.HUMAN_APPROVED: _guard_final_approval,
     S.READY_FOR_YOUTUBE_UPLOAD: _guard_final_approval,
-    S.YOUTUBE_UPLOAD_IN_PROGRESS: _guard_final_approval,
+    S.YOUTUBE_UPLOAD_IN_PROGRESS: _guard_channel_reverified,
     S.YOUTUBE_PUBLISHED_OR_SCHEDULED: _guard_published,
+    # Also guarded so FAILED -> ARCHIVING cannot skip approval/publishing.
+    S.ARCHIVING_IN_PROGRESS: _guard_published,
+    S.COMPLETED: _guard_published,
 }
 
 
