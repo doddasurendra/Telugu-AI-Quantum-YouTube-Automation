@@ -29,6 +29,8 @@ from backend.app.api.video_routes import router as video_router
 from backend.app.api.publishing_routes import router as publishing_router
 from backend.app.api.settings_routes import router as settings_router
 from backend.app.api.email_action_routes import router as email_action_router
+from backend.app.api.whatsapp_routes import api_router as whatsapp_api_router
+from backend.app.api.whatsapp_routes import webhook_router as whatsapp_webhook_router
 
 configure_logging()
 logger = logging.getLogger("studio")
@@ -70,8 +72,10 @@ async def require_admin_for_mutations(request: Request, call_next):
 app.mount("/storage", StaticFiles(directory=STORAGE_PATH), name="storage")
 
 for r in (topic_router, script_router, avatar_router, video_router,
-          publishing_router, settings_router, email_action_router):
+          publishing_router, settings_router, email_action_router, whatsapp_api_router):
     app.include_router(r, prefix="/api")
+# Authenticated by Meta's HMAC signature, not the admin token (see whatsapp_routes.py).
+app.include_router(whatsapp_webhook_router)
 
 
 @app.on_event("startup")

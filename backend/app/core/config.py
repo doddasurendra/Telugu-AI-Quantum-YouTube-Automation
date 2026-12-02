@@ -70,6 +70,16 @@ class Settings(BaseSettings):
     SMTP_PASSWORD: SecretStr = SecretStr("")
     WHATSAPP_CLOUD_API_TOKEN: SecretStr = SecretStr("")
     WHATSAPP_PHONE_NUMBER_ID: str = ""
+    # Official WhatsApp Business Platform (Cloud API) only - no WhatsApp Web automation.
+    WHATSAPP_GRAPH_API_VERSION: str = "v23.0"
+    # App secret: verifies X-Hub-Signature-256 on delivery-status webhooks.
+    WHATSAPP_APP_SECRET: SecretStr = SecretStr("")
+    # Random string you also type into Meta's webhook config (GET handshake).
+    WHATSAPP_WEBHOOK_VERIFY_TOKEN: SecretStr = SecretStr("")
+    # Approved utility template for review notices. Empty = review notices are
+    # NOT sent (business-initiated messages must use an approved template).
+    WHATSAPP_REVIEW_TEMPLATE_NAME: str = ""
+    WHATSAPP_TEMPLATE_LANGUAGE: str = "en"
     # D4: the review package must be delivered on ALL of these before the
     # project may wait for human approval. Spec default: both.
     REVIEW_NOTIFICATION_CHANNELS: List[str] = Field(default_factory=lambda: ["EMAIL", "WHATSAPP"])

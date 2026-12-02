@@ -27,6 +27,33 @@ def _cred(present: bool, milestone: str, needs: str, implemented: bool = True) -
     return {"status": "CONFIGURED_UNVERIFIED" if present else "NOT_CONNECTED", "milestone": milestone, "needs": needs}
 
 
+def _whatsapp_status() -> Dict[str, Any]:
+    """VERIFIED only after a test message was actually DELIVERED (signed webhook)."""
+    s = settings
+    present = _has(s.WHATSAPP_CLOUD_API_TOKEN) and bool(s.WHATSAPP_PHONE_NUMBER_ID) and bool(s.REVIEWER_WHATSAPP_NUMBER)
+    out = _cred(present, "M5", "WHATSAPP_PHONE_NUMBER_ID, WHATSAPP_CLOUD_API_TOKEN, REVIEWER_WHATSAPP_NUMBER")
+    last = None
+    try:
+        from sqlalchemy import select
+        from backend.app.db.models import Notification
+        from backend.app.db.session import session_scope
+        with session_scope() as db:
+            row = db.execute(select(Notification).where(Notification.channel == "WHATSAPP",
+                                                        Notification.kind == "CONNECTIVITY_TEST")
+                             .order_by(Notification.created_at.desc()).limit(1)).scalar_one_or_none()
+            last = row.status if row else None
+    except Exception:  # noqa: BLE001 - health must never crash
+        last = "UNKNOWN"
+    if present and last == "DELIVERED":
+        out["status"] = "VERIFIED"
+    out.update({
+        "last_test_message": last,
+        "webhook_configured": _has(s.WHATSAPP_APP_SECRET) and _has(s.WHATSAPP_WEBHOOK_VERIFY_TOKEN),
+        "review_template_configured": bool(s.WHATSAPP_REVIEW_TEMPLATE_NAME),
+    })
+    return out
+
+
 def integration_status() -> Dict[str, Any]:
     s = settings
     return {
@@ -42,9 +69,7 @@ def integration_status() -> Dict[str, Any]:
         "search_news": _cred(_has(s.SEARCH_API_KEY), "M2", "SEARCH_PROVIDER + SEARCH_API_KEY", implemented=False),
         "email_smtp": _cred(bool(s.SMTP_HOST and s.SMTP_USER and _has(s.SMTP_PASSWORD) and s.REVIEWER_EMAIL),
                             "M5", "SMTP_HOST, SMTP_USER, SMTP_PASSWORD (app password), REVIEWER_EMAIL"),
-        "whatsapp_cloud_api": _cred(_has(s.WHATSAPP_CLOUD_API_TOKEN) and bool(s.WHATSAPP_PHONE_NUMBER_ID),
-                                    "M5", "Meta WhatsApp Business account, approved template, token",
-                                    implemented=False),
+        "whatsapp_cloud_api": _whatsapp_status(),
         "voice_tts": _cred(_has(s.ELEVENLABS_API_KEY), "M4", "Telugu-capable TTS / authorized voice clone",
                            implemented=False),
         "avatar_heygen": _cred(_has(s.HEYGEN_API_KEY), "M4 (optional avatar mode)", "HEYGEN_API_KEY + consent",
