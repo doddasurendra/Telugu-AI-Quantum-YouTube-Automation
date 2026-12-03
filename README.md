@@ -1,69 +1,138 @@
-# Telugu AI & Quantum YouTube Automation
+# YouTube Automation Studio — @SurendraTechVerse
 
-Daily content studio for a Telugu AI / quantum-technology YouTube channel (target: **@SurendraTechVerse**, configurable). It discovers topics, researches and fact-checks them, writes Telugu narration with English on-screen text, produces faceless (default) or optional avatar videos, runs QC, waits for **your authenticated approval**, then uploads to the verified channel.
+A role-based multi-agent studio for a Telugu channel about AI and Quantum Technology.
 
-> **Current status: Milestone 1 of 7 (foundation).** Topic discovery, research, scripting, rendering, QC and publishing are **not live yet**. Legacy screens and services produce clearly labelled **SAMPLE data** (`is_mock: true`) that can never be approved or uploaded. See [`docs/AUDIT.md`](docs/AUDIT.md) for the full audit and plan, and `GET /health` for the real status of every integration.
+**Status: Milestone 1 (Foundation) done.** No agent produces content yet. The scheduler, topic
+finding, scripts, voice, video, email sending and YouTube upload arrive in M2–M7. What exists now
+is the safe foundation they will run on:
 
-## What works now (M1)
+- settings with validation
+- the database and migrations
+- the 21-step state machine with every gate checked in the database
+- the admin token
+- signed single-use email links
+- logs that hide secrets
+- an honest `/health` page
+- 125 tests
 
-- Typed, validated configuration (`backend/app/core/config.py`, `.env.example`)
-- Relational schema + Alembic migrations (`backend/app/db`, `backend/migrations`), applied automatically on startup
-- Per-project pipeline state machine (Part D5). Persisted and audited, with database-checked gates: script approval bound to its content hash, QC bound to the file hash, final approval bound to the render hash, mock output never passes, and a publish requires a real YouTube video id (`backend/app/core/pipeline.py`)
-- Signed, expiring, single-use approval-link tokens; admin token required on every state-changing API call; restricted CORS
-- Structured JSON logs with secret redaction
-- Honest `/health`: each integration reports `NOT_CONNECTED`, `CONFIGURED_UNVERIFIED` or `NOT_IMPLEMENTED`
-- YouTube OAuth that saves the token **only** if the connected channel matches `EXPECTED_CHANNEL_HANDLE`
+## Setup on Windows (step by step)
 
-## Setup (fresh clone, Windows PowerShell)
+1. **Install Python 3.12** from python.org. Tick "Add python.exe to PATH".
+2. **Install FFmpeg** (needed from M4). Open PowerShell and run:
+   `winget install Gyan.FFmpeg`
+   Then close PowerShell and open a new one.
+3. **Open PowerShell in this folder** and install the libraries:
+   ```powershell
+   python -m pip install -r requirements.txt
+   ```
+4. **Create your `.env`.** Copy the example:
+   ```powershell
+   Copy-Item .env.example .env
+   ```
+   Open `.env` in Notepad. `.env` is git-ignored; never paste its values into a chat.
+5. **Fill in the two required security lines.** Generate two different random values, one per line:
+   ```powershell
+   python -c "import secrets; print(secrets.token_urlsafe(32))"
+   ```
+   - `ADMIN_TOKEN=` — your admin password for every change (header `X-Admin-Token`).
+   - `APP_SECRET_KEY=` — signs the approval links in emails.
+6. **Fill in `OWNER_EMAIL=`** with the address that should receive topic, script and final-review emails.
+7. **Start the studio:**
+   ```powershell
+   python -m app
+   ```
+   It creates or updates the database in `data\studio.db` automatically.
+8. Open **http://127.0.0.1:8000/health** to see the real status of every connection.
+   Open **http://127.0.0.1:8000/docs** for the API.
+
+Keys for later milestones each go on their own `.env` line. `/health` tells you which line is missing:
+
+| Service | `.env` lines | Needed from |
+|---|---|---|
+| Claude API | `ANTHROPIC_API_KEY` | M2 |
+| Search | one of `TAVILY_API_KEY`, `BRAVE_API_KEY`, `SERPAPI_API_KEY` | M2 |
+| Gmail (App Password, 2-Step Verification on) | `SMTP_USERNAME`, `SMTP_APP_PASSWORD`, `OWNER_EMAIL` | M2 |
+| Telugu TTS | `ELEVENLABS_API_KEY`, or `GOOGLE_TTS_CREDENTIALS_FILE`, or `AZURE_SPEECH_KEY` + `AZURE_SPEECH_REGION` | M4 |
+| YouTube | `YOUTUBE_CLIENT_SECRETS_FILE` (OAuth client JSON from Google Cloud) | M6 |
+| Drive / Notion / Git archive | `GOOGLE_DRIVE_*`, `NOTION_*`, `ARCHIVE_GIT_REPO_PATH` | M7 |
+
+## Run the tests
 
 ```powershell
-cd Telugu-AI-Quantum-YouTube-Automation
-python -m pip install -r backend/requirements.txt
-Copy-Item .env.example .env
-# Generate two secrets and paste them into .env as APP_SECRET_KEY and STUDIO_ADMIN_TOKEN:
-python -c "import secrets; print(secrets.token_urlsafe(48))"
-python -c "import secrets; print(secrets.token_urlsafe(48))"
+python -m pytest
 ```
 
-Run the tests:
+## Check M1 yourself
 
-```powershell
-$env:PYTHONPATH = "."
-python -m pytest backend/tests -q
-```
+1. Go to `/health`. Every service without keys shows **NOT_CONNECTED** and names its `.env` line.
+   - A key that is present but not tested yet shows **CONFIGURED_NOT_VERIFIED**, never "connected".
+   - Only the database and FFmpeg are actually tested in M1.
+2. Try a change without the admin token. It must answer **401**:
+   ```powershell
+   Invoke-RestMethod -Method Put http://127.0.0.1:8000/api/settings -Body '{"kill_switch":true}' -ContentType application/json
+   ```
+3. Try to switch off the final approval gate, or to add WhatsApp. Both answer **422**. No such setting exists:
+   ```powershell
+   $h = @{"X-Admin-Token" = "<your ADMIN_TOKEN from .env>"}
+   Invoke-RestMethod -Method Put http://127.0.0.1:8000/api/settings -Headers $h -ContentType application/json -Body '{"final_approval_required":false}'
+   Invoke-RestMethod -Method Put http://127.0.0.1:8000/api/settings -Headers $h -ContentType application/json -Body '{"notification_channel":"whatsapp"}'
+   ```
+4. Create a `[SAMPLE]` project and try to push it forward. The gate refuses with the reason:
+   ```powershell
+   $p = Invoke-RestMethod -Method Post http://127.0.0.1:8000/api/projects/sample -Headers $h -ContentType application/json -Body '{}'
+   Invoke-RestMethod http://127.0.0.1:8000/api/projects/$($p.id)/check/THREE_TOPICS_READY
+   ```
+5. Turn on the kill switch:
+   ```powershell
+   Invoke-RestMethod -Method Post http://127.0.0.1:8000/api/kill-switch -Headers $h -ContentType application/json -Body '{"on":true}'
+   ```
+   `/health` shows `kill_switch: ON`.
 
-Start the API (binds to localhost only):
-
-```powershell
-python -m uvicorn backend.app.main:app --host 127.0.0.1 --port 8500
-```
-
-Then:
-- `http://localhost:8500/health`: real integration status
-- `http://localhost:8500/docs`: API docs
-- `http://localhost:8500/`: dashboard. Paste your `STUDIO_ADMIN_TOKEN` into the banner. Most panels are still pre-M1 mock-ups.
-
-Database migrations can also be applied manually: `python -m alembic upgrade head`.
-
-## Connecting YouTube (when ready for M6)
-
-1. In Google Cloud Console, create an OAuth client (type "Web application") with redirect URI `http://localhost:8500/api/delivery/youtube/callback`, and enable *YouTube Data API v3*.
-2. Put `YOUTUBE_CLIENT_ID` / `YOUTUBE_CLIENT_SECRET` in `.env`.
-3. Open `http://localhost:8500/api/delivery/youtube/connect` and sign in with the account that owns @SurendraTechVerse (choose the Brand Account if asked). If the connected channel's handle does not match, the token is **not** saved.
-
-Public publishing stays disabled (`PUBLIC_PUBLISHING_ENABLED=false`) until a private/unlisted test upload and the approval flow have passed.
-
-## Layout
+## How it is built
 
 ```
-backend/app/core/      config, security, logging, health, pipeline (D5 state machine), legacy state_machine
-backend/app/db/        SQLAlchemy models + session/migration helpers
-backend/migrations/    Alembic migrations
-backend/app/services/  legacy BRAIN/FACTORY/DELIVERY services (sample data, to be replaced by D3 agents)
-backend/app/adapters/  provider adapters (YouTube, LLM, avatar, storage)
-backend/tests/         57 tests
-frontend/dashboard.html
-video_factory/         plan schema, sample plan, component list, motion rules
-skills/                editorial / research / QC instruction files
-docs/                  AUDIT.md, TRACEABILITY_MATRIX.md, ARCHITECTURE, OPERATIONS, COSTS
+app/
+  settings.py         .env settings (secrets) + owner-editable StudioSettings (validated, stored in DB)
+  logging_setup.py    JSON logs, automatic secret redaction
+  security.py         admin token; signed, expiring, single-use, version-bound email links
+  health.py           honest per-service status
+  db/                 SQLAlchemy models, session, Alembic migrations (run automatically)
+  pipeline/
+    states.py         the 21 steps and allowed moves; restart targets
+    gates.py          one DB-checked gate per target state
+    state_machine.py  the only code that moves projects; audit trail; kill switch / budget stop
+    decisions.py      owner decisions at Gates 1-3, version binding, conflict -> pause
+    versions.py       current script hash / video+thumbnail hashes (re-hashed from disk) / metadata version
+  agents/base.py      typed agent contract + run recorder (start, end, cost, result, error)
+  services/           settings store, budgets, audit log
+  api/                /health, /api/settings, /api/projects, /actions/{signed link}
+tests/                125 tests
 ```
+
+### Safety rules enforced in code (each has tests)
+
+- **Gates are checked in the database**, keyed by the state being entered. A restart from FAILED goes
+  through the same checks and can only land before Gate 3. Re-archiving is the one exception, and only
+  after a real, approved upload.
+- **Gate 2** is bound to the script content hash. Any edit makes a new version that needs a new approval.
+- **Gate 3** is bound to:
+  - the long and short video file hashes, re-hashed from disk
+  - the metadata version
+  - the thumbnail hash
+  - the review round
+
+  Any change cancels the approval. The review email must be recorded as **SENT** before the project waits.
+- **Silence, an opened email or an expired link is never approval.**
+  - Opening a link only shows a confirmation page.
+  - The decision is recorded when you press the button.
+  - Each link works once.
+- **Conflicting decisions pause the project.** Neither decision counts.
+- **No upload is possible without approval.**
+  - The same approved bundle can never be uploaded twice; the database enforces this too.
+  - An upload only counts with a real YouTube video ID, on the verified channel, as private or unlisted.
+- **Public publishing** can only be turned on after a successful private or unlisted test upload.
+- **`[SAMPLE]` data** can never be selected, approved or uploaded.
+- **The kill switch and the daily, monthly and per-video budgets** stop every move and every agent run.
+  Moving a project to FAILED is still allowed.
+- **Gate 3 cannot be turned off, and notifications are email only.** No setting exists for either,
+  and any attempt is rejected.

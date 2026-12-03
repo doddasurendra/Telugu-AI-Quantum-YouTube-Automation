@@ -1,0 +1,10 @@
+[project]
+name = "youtube-automation-studio"
+version = "0.1.0"
+description = "Role-based multi-agent YouTube studio for the Telugu AI & Quantum channel @SurendraTechVerse"
+requires-python = ">=3.12"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+filterwarnings = ["ignore::DeprecationWarning"]

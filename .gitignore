@@ -1,43 +1,45 @@
-# Environment & Secrets
+# --- secrets: never commit ---
 .env
+.env.*
+!.env.example
+secrets/
+*token*.json
+client_secret*.json
+credentials*.json
 *.pem
 *.key
-*.token
-credentials.json
-client_secret*.json
 
-# Python
-__pycache__/
-*.py[cod]
-*$py.class
-*.so
-.Python
-env/
-venv/
-.venv/
-.pytest_cache/
+# --- data, databases, media: never commit ---
+data/
 *.db
-automation_studio.db
-automation.db
-
-# Node & Build
-node_modules/
-dist/
-build/
-.next/
-out/
-npm-debug.log*
-
-# Media Renders & Private Assets
-/storage/
-/assets/private/
+*.db-journal
+*.db-wal
+*.db-shm
+media/
+renders/
+voice_samples/
 *.mp4
+*.mov
 *.wav
 *.mp3
-!/sample_plans/*
+*.m4a
+*.aac
 
-# IDE & OS
+# --- local tool settings ---
+.claude/settings.local.json
+
+# --- python ---
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+*.egg-info/
+.coverage
+htmlcov/
+
+# --- editors / OS ---
 .vscode/
 .idea/
-.DS_Store
 Thumbs.db
+.DS_Store
