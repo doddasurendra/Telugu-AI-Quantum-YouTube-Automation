@@ -1,9 +1,9 @@
-# YouTube Automation Studio — @SurendraTechVerse
+# YouTube Automation Studio â€” @SurendraTechVerse
 
 A role-based multi-agent studio for a Telugu channel about AI and Quantum Technology.
 
 **Status: Milestone 1 (Foundation) done.** No agent produces content yet. The scheduler, topic
-finding, scripts, voice, video, email sending and YouTube upload arrive in M2–M7. What exists now
+finding, scripts, voice, video, email sending and YouTube upload arrive in M2â€“M7. What exists now
 is the safe foundation they will run on:
 
 - settings with validation
@@ -13,7 +13,7 @@ is the safe foundation they will run on:
 - signed single-use email links
 - logs that hide secrets
 - an honest `/health` page
-- 125 tests
+- 127 tests
 
 ## Setup on Windows (step by step)
 
@@ -34,8 +34,8 @@ is the safe foundation they will run on:
    ```powershell
    python -c "import secrets; print(secrets.token_urlsafe(32))"
    ```
-   - `ADMIN_TOKEN=` — your admin password for every change (header `X-Admin-Token`).
-   - `APP_SECRET_KEY=` — signs the approval links in emails.
+   - `ADMIN_TOKEN=` â€” your admin password for every change (header `X-Admin-Token`).
+   - `APP_SECRET_KEY=` â€” signs the approval links in emails.
 6. **Fill in `OWNER_EMAIL=`** with the address that should receive topic, script and final-review emails.
 7. **Start the studio:**
    ```powershell
@@ -106,7 +106,7 @@ app/
   agents/base.py      typed agent contract + run recorder (start, end, cost, result, error)
   services/           settings store, budgets, audit log
   api/                /health, /api/settings, /api/projects, /actions/{signed link}
-tests/                125 tests
+tests/                127 tests
 ```
 
 ### Safety rules enforced in code (each has tests)

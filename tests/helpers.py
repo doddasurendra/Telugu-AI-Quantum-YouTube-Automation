@@ -9,13 +9,14 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from sqlalchemy import update
+from sqlalchemy import select, update
 
 from app.db.models import (
     ArchiveRecord,
     Artifact,
     Claim,
     ClaimSource,
+    Decision,
     MetadataVersion,
     Notification,
     Project,
@@ -169,12 +170,23 @@ class Flow:
     def decide_final(self, decision: str = "APPROVED"):
         return record_decision(self.sm, self.p, gate="FINAL", decision=decision, bound_version=self.bundle_key(), actor="owner", via="dashboard")
 
-    def upload(self, video_id: str = "dQw4w9WgXcQ", privacy: str = "private", handle: str = "@SurendraTechVerse") -> Upload:
-        u = Upload(project_id=self.p.id, bound_version=self.bundle_key(), status="UPLOADED", youtube_video_id=video_id,
-                   privacy=privacy, channel_handle_verified=handle)
-        self.s.add(u)
+    def upload(self, video_id: str = "vid", privacy: str = "private", handle: str = "@SurendraTechVerse") -> list[Upload]:
+        """One upload row per video file, authorised by the current active approval."""
+        key = self.bundle_key()
+        decision = self.s.execute(
+            select(Decision).where(Decision.project_id == self.p.id, Decision.gate == "FINAL", Decision.bound_version == key,
+                                   Decision.decision == "APPROVED", Decision.status == "ACTIVE")
+        ).scalar_one()
+        rows = []
+        for kind in V.FINAL_VIDEO_KINDS:
+            art = V.current_artifact(self.s, self.p.id, kind)
+            u = Upload(project_id=self.p.id, video_kind=kind, video_sha256=art.sha256, decision_id=decision.id, bound_version=key,
+                       status="UPLOADED", youtube_video_id=f"{video_id}{kind[-4:]}" if video_id else "", privacy=privacy,
+                       channel_handle_verified=handle)
+            self.s.add(u)
+            rows.append(u)
         self.s.flush()
-        return u
+        return rows
 
     def archive(self, url: str = "https://drive.google.com/drive/folders/abc"):
         self.s.add(ArchiveRecord(project_id=self.p.id, drive_folder_url=url))

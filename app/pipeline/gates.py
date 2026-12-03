@@ -261,16 +261,28 @@ def final_approved(ctx: GateContext) -> GateResult:
     return approved
 
 
+def _current_approval(ctx: GateContext, version: str) -> Optional[Decision]:
+    for d in _active_decisions(ctx, "FINAL", version):
+        if d.decision == "APPROVED":
+            return d
+    return None
+
+
 def upload_allowed(ctx: GateContext) -> GateResult:
+    """Keyed on the video FILE hash, not the review bundle: the same MP4 can never
+    be uploaded twice, even after a restart and a fresh approval in a new round."""
     approved = final_approved(ctx)
     if not approved.ok:
         return approved
-    existing = ctx.session.execute(
-        select(Upload).where(Upload.bound_version == approved.version, Upload.status == "UPLOADED")
-    ).scalar_one_or_none()
-    if existing is not None:
-        return GateResult.fail(f"this approved video was already uploaded (YouTube id {existing.youtube_video_id})")
-    return approved
+    bundle = V.current_final_bundle(ctx.session, ctx.project)
+    reasons = []
+    for kind, sha in bundle.video_hashes.items():
+        done = ctx.session.execute(
+            select(Upload).where(Upload.video_sha256 == sha, Upload.status == "UPLOADED")
+        ).scalar_one_or_none()
+        if done is not None:
+            reasons.append(f"this {kind} file was already uploaded (YouTube id {done.youtube_video_id})")
+    return GateResult(not reasons, reasons, version=approved.version)
 
 
 def _real_upload(ctx: GateContext, upload: Upload) -> list[str]:
@@ -291,16 +303,40 @@ def uploaded(ctx: GateContext) -> GateResult:
     approved = final_approved(ctx)
     if not approved.ok:
         return approved
-    up = ctx.session.execute(select(Upload).where(Upload.bound_version == approved.version)).scalar_one_or_none()
-    if up is None:
-        return GateResult.fail("no upload record for the approved video")
-    reasons = _real_upload(ctx, up)
+    decision = _current_approval(ctx, approved.version)
+    bundle = V.current_final_bundle(ctx.session, ctx.project)
+    reasons = []
+    for kind, sha in bundle.video_hashes.items():
+        up = ctx.session.execute(select(Upload).where(Upload.video_sha256 == sha)).scalar_one_or_none()
+        if up is None:
+            reasons.append(f"no upload record for the approved {kind}")
+            continue
+        if decision is None or up.decision_id != decision.id:
+            reasons.append(f"the {kind} upload was not authorised by the current approval")
+        reasons.extend(f"{kind}: {r}" for r in _real_upload(ctx, up))
     return GateResult(not reasons, reasons, version=approved.version)
 
 
+def _authorising_approval_was_valid(ctx: GateContext, up: Upload) -> bool:
+    """The decision recorded on the upload row must be an owner APPROVED decision
+    for a bundle containing this exact file. It may since have been CANCELLED by
+    a restart (the upload really happened), but never CONFLICTED."""
+    d = ctx.session.get(Decision, up.decision_id)
+    return (
+        d is not None
+        and d.project_id == ctx.project.id
+        and d.gate == "FINAL"
+        and d.decision == "APPROVED"
+        and d.via != "auto_select"
+        and d.status in ("ACTIVE", "CANCELLED")
+        and d.bound_version == up.bound_version
+        and f"{up.video_kind}:{up.video_sha256}" in d.bound_version
+    )
+
+
 def upload_done_for_archive(ctx: GateContext) -> GateResult:
-    """Archiving may also be entered by a restart, so it re-proves the whole chain:
-    a real upload whose bundle the owner approved, of a non-sample project."""
+    """Archiving may also be entered by a restart, so it re-proves the chain:
+    a real upload of each format, each authorised by an owner approval."""
     if ctx.project.is_sample:
         return GateResult.fail("[SAMPLE] projects are never uploaded or archived as published")
     ups = list(
@@ -308,21 +344,11 @@ def upload_done_for_archive(ctx: GateContext) -> GateResult:
             select(Upload).where(Upload.project_id == ctx.project.id, Upload.status == "UPLOADED")
         ).scalars()
     )
-    for up in ups:
-        if _real_upload(ctx, up):
-            continue
-        approved = ctx.session.execute(
-            select(Decision.id).where(
-                Decision.project_id == ctx.project.id,
-                Decision.gate == "FINAL",
-                Decision.bound_version == up.bound_version,
-                Decision.decision == "APPROVED",
-                Decision.status == "ACTIVE",
-            )
-        ).first()
-        if approved:
-            return GateResult(True, version=up.bound_version)
-    return GateResult.fail("no real, owner-approved YouTube upload exists for this project")
+    good = {up.video_kind: up for up in ups if not _real_upload(ctx, up) and _authorising_approval_was_valid(ctx, up)}
+    missing = [k for k in V.FINAL_VIDEO_KINDS if k not in good]
+    if missing:
+        return GateResult.fail(f"no real, owner-approved YouTube upload exists for: {', '.join(missing)}")
+    return GateResult(True, version=good["video_long"].bound_version)
 
 
 def archived(ctx: GateContext) -> GateResult:

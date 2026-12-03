@@ -333,6 +333,33 @@ def test_same_approved_video_is_never_uploaded_twice(flow, session):
         flow.upload(video_id="other")
 
 
+def test_same_files_never_reuploaded_after_restart_and_new_approval(flow):
+    """Regression: dedupe must be by file hash, not by review bundle/round."""
+    flow.run_to(S.ARCHIVING_IN_PROGRESS)
+    flow.sm.fail(flow.p, "archivist", "Drive API 503")
+    flow.sm.restart(flow.p, S.VIDEO_PRODUCTION_IN_PROGRESS, "owner", "start over")
+    flow.step(S.VIDEO_QC_IN_PROGRESS, prep=False)  # same files, still valid
+    flow.step(S.VIDEO_READY_FOR_HUMAN_REVIEW, prep=False)  # round 2
+    flow.send_review()
+    flow.step(S.WAITING_FOR_EMAIL_APPROVAL, prep=False)
+    flow.decide_final("APPROVED")
+    flow.step(S.HUMAN_APPROVED, prep=False)
+    refused(flow.step, S.READY_FOR_YOUTUBE_UPLOAD, prep=False, match="already uploaded")
+    # ...and the project is not stuck: archiving the real upload still works.
+    flow.sm.fail(flow.p, "owner", "already on YouTube; archive only")
+    flow.sm.restart(flow.p, S.ARCHIVING_IN_PROGRESS, "owner", "archive the earlier upload")
+    flow.step(S.COMPLETED)
+    assert flow.p.state == "COMPLETED"
+
+
+def test_upload_needs_both_formats(flow, session):
+    flow.run_to(S.YOUTUBE_UPLOAD_IN_PROGRESS)
+    rows = flow.upload()
+    session.delete(rows[1])
+    session.flush()
+    refused(flow.step, S.YOUTUBE_UPLOADED_PRIVATE_OR_SCHEDULED, prep=False, match="no upload record for the approved video_short")
+
+
 def test_upload_needs_a_real_video_id(flow):
     flow.run_to(S.YOUTUBE_UPLOAD_IN_PROGRESS)
     flow.upload(video_id="")

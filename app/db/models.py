@@ -269,12 +269,22 @@ class ActionToken(Base):
 
 
 class Upload(Base):
+    """One row per video FILE (long and Short are separate YouTube videos).
+
+    ``video_sha256`` is unique: the database itself refuses a second upload
+    record for the same file, whatever review round or restart came before. A
+    retry/resume of a failed upload updates this same row.
+    """
+
     __tablename__ = "uploads"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     project_id: Mapped[int] = mapped_column(ForeignKey("projects.id"), nullable=False, index=True)
-    # One upload record per approved bundle: the database itself refuses a duplicate.
-    bound_version: Mapped[str] = mapped_column(String(400), unique=True, nullable=False)
+    video_kind: Mapped[str] = mapped_column(String(20), nullable=False)  # video_long / video_short
+    video_sha256: Mapped[str] = mapped_column(String(64), unique=True, nullable=False)
+    # The Gate 3 decision that authorised this upload, and the bundle it approved.
+    decision_id: Mapped[int] = mapped_column(ForeignKey("decisions.id"), nullable=False)
+    bound_version: Mapped[str] = mapped_column(String(400), nullable=False)
     status: Mapped[str] = mapped_column(String(15), nullable=False)  # IN_PROGRESS / UPLOADED / FAILED
     youtube_video_id: Mapped[Optional[str]] = mapped_column(String(32))
     privacy: Mapped[str] = mapped_column(String(10), nullable=False)

@@ -83,9 +83,13 @@ def test_public_publishing_refused_before_successful_private_test(session):
 
 def test_public_publishing_not_unlocked_by_sample_upload(new_flow, session):
     f = new_flow(is_sample=True)
-    from app.db.models import Upload
+    from app.db.models import Decision, Upload
 
-    session.add(Upload(project_id=f.p.id, bound_version="x", status="UPLOADED", youtube_video_id="abc", privacy="private", channel_handle_verified="@SurendraTechVerse"))
+    d = Decision(project_id=f.p.id, gate="FINAL", bound_version="x", decision="APPROVED", actor="?", via="dashboard")
+    session.add(d)
+    session.flush()
+    session.add(Upload(project_id=f.p.id, video_kind="video_long", video_sha256="0" * 64, decision_id=d.id, bound_version="x",
+                       status="UPLOADED", youtube_video_id="abc", privacy="private", channel_handle_verified="@SurendraTechVerse"))
     session.flush()
     with pytest.raises(SettingsRefused):
         update_studio_settings(session, {"public_publishing_enabled": True}, "owner")
